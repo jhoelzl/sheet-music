@@ -16,7 +16,7 @@ import { SetlistTuneDetails } from './SetlistTuneDetails'
 import { SetlistTunePicker } from './SetlistTunePicker'
 import { DeleteButton } from './DeleteButton'
 import { ActivityCalendar } from './ActivityCalendar'
-import { ArchiveIcon, GripIcon, InfoIcon, PauseIcon, PdfIcon, PlayIcon } from './icons'
+import { ArchiveIcon, CalendarIcon, EditIcon, GripIcon, InfoIcon, MusicIcon, PauseIcon, PdfIcon, PlayIcon } from './icons'
 
 type Setlist = { id: string; name: string; position: number; archived_at: string | null; event_date: string | null; event_time: string | null }
 type SetlistEntry = { id: string; piece_id: string | null; position: number; placeholder: string | null; comment: string | null; score_id: string | null }
@@ -457,19 +457,33 @@ export function SetlistsPage({ lib }: { lib: LibraryData }) {
   const datedSetlists = setlists.filter((setlist) => setlist.event_date)
   const todayCount = datedSetlists.filter((setlist) => setlist.event_date === todayISO()).length
 
-  const setlistRow = (setlist: Setlist, index: number, moveable: boolean) => (
-    <div className="setlist-tab-row" key={setlist.id}>
-      <button type="button" className={`setlist-tab${setlist.id === selectedId ? ' on' : ''}`}
-        aria-pressed={setlist.id === selectedId} disabled={busy}
-        onClick={() => selectSetlist(setlist)}>{setlist.name}</button>
-      {moveable ? <>
-        <button type="button" className="icon-btn" aria-label={`Move setlist ${setlist.name} up`} disabled={busy || index === 0} onClick={() => moveSetlist(index, -1)}>↑</button>
-        <button type="button" className="icon-btn" aria-label={`Move setlist ${setlist.name} down`} disabled={busy || index === activeSetlists.length - 1} onClick={() => moveSetlist(index, 1)}>↓</button>
-      </> : (
-        <button type="button" className="icon-btn" aria-label={`Restore setlist ${setlist.name}`} title="Restore this setlist" disabled={busy} onClick={() => setArchived(setlist, false)}>{ArchiveIcon}</button>
-      )}
-    </div>
-  )
+  const setlistRow = (setlist: Setlist, index: number, moveable: boolean) => {
+    const isSelected = setlist.id === selectedId
+    const isToday = setlist.event_date === todayISO()
+    return (
+      <div className={`setlist-tab-row${isSelected ? ' on' : ''}`} key={setlist.id}>
+        <div className="setlist-tab-main">
+          <button type="button" className={`setlist-tab${isSelected ? ' on' : ''}`}
+            aria-pressed={isSelected} disabled={busy}
+            onClick={() => selectSetlist(setlist)}>{setlist.name}</button>
+          {setlist.event_date && (
+            <span className={`setlist-tab-date${isToday ? ' today' : ''}`}>
+              {CalendarIcon}
+              <span>{isToday ? 'Today' : setlist.event_date.slice(5)}</span>
+            </span>
+          )}
+        </div>
+        {moveable ? (
+          <div className="setlist-tab-moves">
+            <button type="button" className="icon-btn" aria-label={`Move setlist ${setlist.name} up`} disabled={busy || index === 0} onClick={() => moveSetlist(index, -1)}>↑</button>
+            <button type="button" className="icon-btn" aria-label={`Move setlist ${setlist.name} down`} disabled={busy || index === activeSetlists.length - 1} onClick={() => moveSetlist(index, 1)}>↓</button>
+          </div>
+        ) : (
+          <button type="button" className="icon-btn" aria-label={`Restore setlist ${setlist.name}`} title="Restore this setlist" disabled={busy} onClick={() => setArchived(setlist, false)}>{ArchiveIcon}</button>
+        )}
+      </div>
+    )
+  }
 
   return (
     <>
@@ -491,11 +505,20 @@ export function SetlistsPage({ lib }: { lib: LibraryData }) {
       </section>}
       <div className="setlist-layout">
         <aside className="setlist-sidebar" aria-label="Your setlists">
+          <div className="setlist-sidebar-header">
+            <h3>Setlists</h3>
+            {activeSetlists.length > 0 && <span className="count">{activeSetlists.length}</span>}
+          </div>
           <form className="setlist-create" onSubmit={createSetlist}>
+            <div className="setlist-create-head">
+              <span className="setlist-create-title">New setlist</span>
+            </div>
             <label>Setlist name<input aria-label="Setlist name" placeholder="Friday jam session" value={name} onChange={(event) => setName(event.target.value)} required /></label>
-            <label>Date (optional)<input type="date" aria-label="New setlist date" value={newDate} disabled={busy} onChange={(event) => { setNewDate(event.target.value); if (!event.target.value) setNewTime('') }} /></label>
-            <label>Time (optional)<input type="time" aria-label="New setlist time" value={newTime} disabled={busy || !newDate} onChange={(event) => setNewTime(event.target.value)} /></label>
-            <button type="submit" className="btn primary" disabled={busy || loading}>Create setlist</button>
+            <div className="setlist-create-schedule">
+              <label>Date (optional)<input type="date" aria-label="New setlist date" value={newDate} disabled={busy} onChange={(event) => { setNewDate(event.target.value); if (!event.target.value) setNewTime('') }} /></label>
+              <label>Time (optional)<input type="time" aria-label="New setlist time" value={newTime} disabled={busy || !newDate} onChange={(event) => setNewTime(event.target.value)} /></label>
+            </div>
+            <button type="submit" className="btn primary setlist-create-submit" disabled={busy || loading}>Create setlist</button>
           </form>
           {loading && <p className="muted">Loading setlists…</p>}
           {!loading && !setlists.length && <p className="muted">Create a setlist to start choosing tunes.</p>}
@@ -517,18 +540,48 @@ export function SetlistsPage({ lib }: { lib: LibraryData }) {
           ) : (
             <>
               <div className="setlist-heading">
-                <div>
-                  {rename === null ? <h3>{selected.name}</h3> : (
+                <div className="setlist-heading-main">
+                  {rename === null ? (
+                    <div className="setlist-title-wrap">
+                      <h3>{selected.name}</h3>
+                      {!isArchived && (
+                        <button type="button" className="icon-btn edit setlist-title-edit" aria-label={`Rename ${selected.name}`} title="Rename setlist" disabled={busy} onClick={() => setRename(selected.name)}>
+                          {EditIcon}
+                        </button>
+                      )}
+                    </div>
+                  ) : (
                     <form className="setlist-rename" onSubmit={renameSetlist}>
                       <input aria-label="Edit setlist name" value={rename} onChange={(event) => setRename(event.target.value)} required autoFocus />
-                      <button type="submit" className="btn" disabled={busy || !rename.trim()}>Save</button>
+                      <button type="submit" className="btn primary" disabled={busy || !rename.trim()}>Save</button>
                       <button type="button" className="link" disabled={busy} onClick={() => setRename(null)}>Cancel</button>
                     </form>
                   )}
-                  <p>{tuneCount} {tuneCount === 1 ? 'tune' : 'tunes'}{isArchived && <span className="setlist-badge">Archived</span>}</p>
+                  <div className="setlist-meta">
+                    <span className="setlist-meta-chip tune-count">{tuneCount} {tuneCount === 1 ? 'tune' : 'tunes'}</span>
+                    {schedule ? (
+                      <form className="setlist-schedule" onSubmit={saveSchedule}>
+                        <label>Date (optional)<input type="date" aria-label="Setlist date" value={schedule.date} disabled={busy} onChange={(event) => setSchedule({ date: event.target.value, time: event.target.value ? schedule.time : '' })} /></label>
+                        <label>Time (optional)<input type="time" aria-label="Setlist time" value={schedule.time} disabled={busy || !schedule.date} onChange={(event) => setSchedule({ ...schedule, time: event.target.value })} /></label>
+                        <button type="submit" className="btn primary" disabled={busy}>Save date</button>
+                        <button type="button" className="link" disabled={busy} onClick={() => setSchedule(null)}>Cancel</button>
+                      </form>
+                    ) : (
+                      <div className="setlist-schedule">
+                        <span className="setlist-date-info">
+                          {CalendarIcon}
+                          <span className="muted">{selected.event_date
+                            ? `${new Date(`${selected.event_date}T00:00:00`).toLocaleDateString()}${selected.event_time ? ` · ${selected.event_time.slice(0, 5)}` : ''}`
+                            : 'No date scheduled'}</span>
+                        </span>
+                        {!isArchived && <button type="button" className="link setlist-schedule-toggle" disabled={busy} onClick={() => setSchedule({ date: selected.event_date ?? '', time: selected.event_time?.slice(0, 5) ?? '' })}>{selected.event_date ? 'Edit date' : 'Add date'}</button>}
+                      </div>
+                    )}
+                    {isArchived && <span className="setlist-badge">Archived</span>}
+                  </div>
                 </div>
                 <div className="setlist-heading-actions">
-                  <button type="button" className="btn primary" disabled={!entriesReady || !orderedRows.length} onClick={() => setPlaying(true)}>{PlayIcon} Play</button>
+                  <button type="button" className="btn primary setlist-play-btn" disabled={!entriesReady || !orderedRows.length} onClick={() => setPlaying(true)}>{PlayIcon} Play</button>
                   {rename === null && !isArchived && <button type="button" className="link" disabled={busy} onClick={() => setRename(selected.name)}>Rename</button>}
                   <button type="button" className="link" disabled={busy} onClick={() => duplicateSetlist(selected)}>Duplicate</button>
                   {isArchived
@@ -537,19 +590,14 @@ export function SetlistsPage({ lib }: { lib: LibraryData }) {
                   <DeleteButton label="Delete setlist" disabled={busy} onClick={() => removeSetlist(selected)} />
                 </div>
               </div>
-              {schedule ? <form className="setlist-schedule" onSubmit={saveSchedule}>
-                <label>Date (optional)<input type="date" aria-label="Setlist date" value={schedule.date} disabled={busy} onChange={(event) => setSchedule({ date: event.target.value, time: event.target.value ? schedule.time : '' })} /></label>
-                <label>Time (optional)<input type="time" aria-label="Setlist time" value={schedule.time} disabled={busy || !schedule.date} onChange={(event) => setSchedule({ ...schedule, time: event.target.value })} /></label>
-                <button type="submit" className="btn" disabled={busy}>Save date</button>
-                <button type="button" className="link" disabled={busy} onClick={() => setSchedule(null)}>Cancel</button>
-              </form> : <div className="setlist-schedule">
-                <span className="muted">{selected.event_date
-                  ? `${new Date(`${selected.event_date}T00:00:00`).toLocaleDateString()}${selected.event_time ? ` · ${selected.event_time.slice(0, 5)}` : ''}`
-                  : 'No date scheduled'}</span>
-                {!isArchived && <button type="button" className="link" disabled={busy} onClick={() => setSchedule({ date: selected.event_date ?? '', time: selected.event_time?.slice(0, 5) ?? '' })}>{selected.event_date ? 'Edit date' : 'Add date'}</button>}
-              </div>}
               {isArchived && <p className="setlist-archived-note" role="status">Archived setlists are read-only. Restore this one to change its tunes.</p>}
               {membersLoading && <p className="muted">Loading entries…</p>}
+              {orderedRows.length === 0 && !membersLoading && (
+                <div className="setlist-empty-cue">
+                  <span className="setlist-empty-icon">{MusicIcon}</span>
+                  <p>This setlist is empty. Search tunes below to add songs, or insert breaks and announcements.</p>
+                </div>
+              )}
               <ol className="setlist-order" aria-label="Tune order" ref={listRef}>
                 {orderedRows.map(({ entry, index, piece, number }, row) => {
                   const title = piece?.title ?? entry.placeholder ?? ''
@@ -614,17 +662,28 @@ export function SetlistsPage({ lib }: { lib: LibraryData }) {
                   )
                 })}
               </ol>
-              <form className="setlist-placeholder" onSubmit={(event) => { event.preventDefault(); const text = placeholder.trim(); if (text) addEntry(null, text) }}>
-                <label>Placeholder<input aria-label="Placeholder" placeholder="e.g. Break or announcement" value={placeholder} onChange={(event) => setPlaceholder(event.target.value)} /></label>
-                <button type="submit" className="btn" disabled={entriesDisabled || !placeholder.trim()}>Add placeholder</button>
-              </form>
-              <section className="setlist-available" aria-label="Choose tunes">
-                <h4>Choose tunes</h4>
-                <SetlistTunePicker pieces={availablePieces} selectedIds={chosenPieceIds} setlistName={selected.name}
-                  disabled={entriesDisabled} composerNamesOf={lib.composerNamesOf}
-                  onAdd={(id) => addEntry(id, null)}
-                  onRemove={(id) => { const entry = members.find((item) => item.piece_id === id); if (entry) removeEntry(entry) }} />
-              </section>
+              <div className="setlist-add-section">
+                <section className="setlist-available" aria-label="Choose tunes">
+                  <div className="setlist-section-head">
+                    <h4>Choose tunes</h4>
+                    <span className="setlist-section-hint">Search your library to add tunes to this setlist</span>
+                  </div>
+                  <SetlistTunePicker pieces={availablePieces} selectedIds={chosenPieceIds} setlistName={selected.name}
+                    disabled={entriesDisabled} composerNamesOf={lib.composerNamesOf}
+                    onAdd={(id) => addEntry(id, null)}
+                    onRemove={(id) => { const entry = members.find((item) => item.piece_id === id); if (entry) removeEntry(entry) }} />
+                </section>
+                <form className="setlist-placeholder" onSubmit={(event) => { event.preventDefault(); const text = placeholder.trim(); if (text) addEntry(null, text) }}>
+                  <div className="setlist-section-head">
+                    <h4>Add placeholder</h4>
+                    <span className="setlist-section-hint">Insert a non-musical break or announcement</span>
+                  </div>
+                  <div className="setlist-placeholder-fields">
+                    <label>Placeholder<input aria-label="Placeholder" placeholder="e.g. Break or announcement" value={placeholder} onChange={(event) => setPlaceholder(event.target.value)} /></label>
+                    <button type="submit" className="btn" disabled={entriesDisabled || !placeholder.trim()}>Add placeholder</button>
+                  </div>
+                </form>
+              </div>
             </>
           )}
         </section>
