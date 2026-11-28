@@ -5,6 +5,7 @@ import { nextStatus, statusLabel, statusOf, statusPatch } from '../lib/status'
 import { EditIcon, OpenIcon } from './icons'
 import { DeleteButton } from './DeleteButton'
 import { AddToSetlists } from './AddToSetlists'
+import { pieceSecondaryText } from '../lib/pieces'
 
 type Props = { lib: Library; p: Piece }
 
@@ -14,6 +15,7 @@ export function ScoreCount({ lib, p }: Props) {
 }
 
 export function PieceTitle({ lib, p }: Props) {
+  const secondary = pieceSecondaryText(p)
   if (lib.editingId === p.id) {
     return (
       <span className="piece-heading">
@@ -21,7 +23,7 @@ export function PieceTitle({ lib, p }: Props) {
           onChange={(e) => lib.setDraftTitle(e.target.value)}
           onBlur={() => lib.commitEdit(p)}
           onKeyDown={(e) => { if (e.key === 'Enter') lib.commitEdit(p); if (e.key === 'Escape') lib.setEditingId(null) }} />
-        {p.subtitle && <span className="piece-subtitle">{p.subtitle}</span>}
+        {secondary && <span className="piece-subtitle">{secondary}</span>}
         <ScoreCount lib={lib} p={p} />
       </span>
     )
@@ -32,7 +34,7 @@ export function PieceTitle({ lib, p }: Props) {
         <span className="piece-title-text">{p.title}</span>
         <span className="title-edit-hint" aria-hidden="true">{EditIcon}</span>
       </button>
-      {p.subtitle && <span className="piece-subtitle">{p.subtitle}</span>}
+      {secondary && <span className="piece-subtitle">{secondary}</span>}
       <ScoreCount lib={lib} p={p} />
     </span>
   )

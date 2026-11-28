@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { usePickerDismiss } from '../hooks/usePickerDismiss'
 import type { Piece } from '../supabase'
 import { DeleteButton } from './DeleteButton'
+import { pieceSecondaryText } from '../lib/pieces'
 
 const MAX_RESULTS = 8
 
@@ -31,7 +32,7 @@ export function SetlistTunePicker({ pieces, selectedIds, setlistName, context = 
   const matches = pieces.filter((piece) => {
     if (selectedIds.includes(piece.id)) return false
     if (!terms.length) return true
-    const haystack = normalize([piece.title, piece.subtitle ?? '', piece.musical_key ?? '', composerNamesOf(piece)].join(' '))
+    const haystack = normalize([piece.title, piece.catalogue_number ?? '', piece.subtitle ?? '', piece.musical_key ?? '', composerNamesOf(piece)].join(' '))
     return terms.every((term) => haystack.includes(term))
   })
   const shown = matches.slice(0, MAX_RESULTS)
@@ -51,7 +52,11 @@ export function SetlistTunePicker({ pieces, selectedIds, setlistName, context = 
         {selected.map((piece) => (
           <span className="tag" key={piece.id}>
             {onSelectPiece ? <button type="button" className="picker-item-open" aria-label={`${openPieceId === piece.id ? 'Hide' : 'Show'} details for ${piece.title}`}
-              aria-expanded={openPieceId === piece.id} onClick={() => onSelectPiece(piece)}>{piece.title}</button> : piece.title}
+              aria-expanded={openPieceId === piece.id} onClick={() => onSelectPiece(piece)}>
+                <span>{piece.title}</span>{pieceSecondaryText(piece) && <small> · {pieceSecondaryText(piece)}</small>}
+              </button> : <>
+                <span>{piece.title}</span>{pieceSecondaryText(piece) && <small> · {pieceSecondaryText(piece)}</small>}
+              </>}
             <DeleteButton compact label={`Delete ${piece.title} from ${setlistName}`} disabled={disabled} onClick={() => onRemove(piece.id)} />
           </span>
         ))}
@@ -75,7 +80,7 @@ export function SetlistTunePicker({ pieces, selectedIds, setlistName, context = 
                   aria-label={`Add ${piece.title} to ${setlistName}`} onPointerDown={(event) => { if (event.pointerType === 'mouse') event.preventDefault() }}
                   onClick={() => add(piece.id)}>
                   <strong>{piece.title}</strong>
-                  <small>{[composerNamesOf(piece), piece.musical_key, piece.subtitle].filter(Boolean).join(' · ')}</small>
+                  <small>{[composerNamesOf(piece), piece.musical_key, pieceSecondaryText(piece)].filter(Boolean).join(' · ')}</small>
                 </button>
               ))}
               {!shown.length && <span>No matching tunes</span>}

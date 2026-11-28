@@ -31,7 +31,7 @@ export function VideoFeed({ videos }: { videos: Video[] }) {
             <span className="video-avatar" aria-hidden="true">{Array.from(v.composer.trim())[0]?.toLocaleUpperCase() ?? '♪'}</span>
             <div className="video-details">
               <strong>{v.title}</strong>
-              <span>{v.composer || 'Unknown composer'}</span>
+              <span>{[v.subtitle, v.composer || 'Unknown composer'].filter(Boolean).join(' · ')}</span>
             </div>
             <a className="video-source" href={v.href} target="_blank" rel="noopener noreferrer" aria-label={`Open ${v.title} on ${v.platform === 'youtube' ? 'YouTube' : 'Instagram'}`}>{v.platform === 'youtube' ? 'YouTube' : 'Instagram'} <span aria-hidden="true">↗</span></a>
           </div>

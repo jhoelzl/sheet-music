@@ -12,6 +12,7 @@ export type PlayerEntry = {
   id: string
   title: string
   subtitle: string | null
+  catalogueNumber: string | null
   composers: string
   comment: string | null
   piece: Piece | null
@@ -196,7 +197,7 @@ export function SetlistPlayer({ name, entries, pdfUrl, onClose, onPages }: {
         <button type="button" className="btn player-step" aria-label="Previous tune" title="Previous tune (←)" disabled={index === 0} onClick={() => go(index - 1)}>{ChevronLeftIcon} Previous</button>
         <div className="player-current">
           <strong>{current.title}</strong>
-          {current.composers && <span>{current.composers}{current.subtitle ? ` · ${current.subtitle}` : ''}</span>}
+          {current.composers && <span>{current.composers}{[current.catalogueNumber, current.subtitle].filter(Boolean).length ? ` · ${[current.catalogueNumber, current.subtitle].filter(Boolean).join(' · ')}` : ''}</span>}
           {showFooterNotes && notes && <Markdown className="player-comment" text={notes} />}
         </div>
         <button type="button" className="btn primary player-step" aria-label="Next tune" title="Next tune (→)" disabled={index === last} onClick={() => go(index + 1)}>Next {ChevronRightIcon}</button>

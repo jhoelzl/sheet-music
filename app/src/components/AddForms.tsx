@@ -27,6 +27,7 @@ export function AddForms({ lib }: { lib: Library }) {
           <ComposerPicker composers={composers} selectedIds={newComposerIds} label="Composers for new piece" disabled={locked} onChange={setNewComposerIds} />
         </div>
         <label className="grow">Title<input autoFocus placeholder="Piece title" value={lib.title} onChange={(e) => lib.setTitle(e.target.value)} disabled={locked} required /></label>
+        <label>Catalogue number<input placeholder="e.g. BWV 846 or K. 545" value={lib.newCatalogueNumber} onChange={(e) => lib.setNewCatalogueNumber(e.target.value)} disabled={locked} /></label>
         <label>Subtitle<input placeholder="Optional subtitle" value={lib.newSubtitle} onChange={(e) => lib.setNewSubtitle(e.target.value)} disabled={locked} /></label>
         <div className="field-group">
           <span>Tags</span>

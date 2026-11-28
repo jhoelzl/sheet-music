@@ -38,6 +38,7 @@ export type Piece = {
   composer_id: string
   composer_ids?: string[]
   title: string
+  catalogue_number?: string | null
   subtitle?: string | null
   tags?: string[]
   /** The piece's PDFs. A piece can have several, e.g. a piano and a guitar score. */
@@ -58,7 +59,7 @@ export type Piece = {
 
 /** Piece columns the client writes directly. Derived fields (scores, instruments, key, pages) are not here. */
 export type PiecePatch = Partial<Pick<Piece,
-  'composer_id' | 'title' | 'subtitle' | 'tags' | 'play_progress' | 'difficulty' | 'rating' | 'notes' | 'links' | 'last_practiced'>>
+  'composer_id' | 'title' | 'catalogue_number' | 'subtitle' | 'tags' | 'play_progress' | 'difficulty' | 'rating' | 'notes' | 'links' | 'last_practiced'>>
 
 export type PracticeLog = { id: string; piece_id: string; practiced_on: string }
 

@@ -28,7 +28,7 @@ vi.mock('./PdfViewer', () => ({
 }))
 
 const piece: Piece = {
-  id: 'p1', composer_id: 'c1', composer_ids: ['c1'], title: 'Moanin’', subtitle: null,
+  id: 'p1', composer_id: 'c1', composer_ids: ['c1'], title: 'Moanin’', catalogue_number: 'BWV 846', subtitle: null,
   scores: [{ id: 'sc-p1', piece_id: 'p1', pdf_path: 'u/moanin.pdf', pdf_pages: 2, musical_key: 'F minor', instrument: 'piano', lead_sheet: false, tags: ['piano'], position: 0 }],
   instruments: ['piano'], musical_key: 'F minor', pdf_path: 'u/moanin.pdf', pdf_pages: 2,
   play_progress: 0, difficulty: null, rating: null, notes: null,
@@ -773,5 +773,17 @@ describe('setlists page', () => {
     // The on-stage picker can still switch to another score.
     await user.selectOptions(within(player).getByRole('combobox', { name: 'Choose score' }), 'sc-a')
     await waitFor(() => expect(within(player).getByRole('button', { name: 'score' }).dataset.url).toBe('https://signed.test/u/piano.pdf'))
+  })
+
+  it('shows catalogue numbers in tune selection and live mode', async () => {
+    mocks.setlists = [{ id: 's1', name: 'Gig', position: 0, archived_at: null }]
+    mocks.members = [{ id: 'e1', setlist_id: 's1', piece_id: 'p1', position: 0, placeholder: null, comment: null, score_id: null }]
+    const user = userEvent.setup()
+    render(<SetlistsPage lib={lib} />)
+    await screen.findByRole('heading', { name: 'Gig' })
+    expect(screen.getByText('BWV 846')).toBeTruthy()
+    await user.click(screen.getByRole('button', { name: 'Play' }))
+    const player = await screen.findByRole('dialog', { name: 'Live mode: Gig' })
+    expect(within(player).getByText(/BWV 846/)).toBeTruthy()
   })
 })
