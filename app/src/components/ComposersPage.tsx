@@ -7,8 +7,13 @@ import { CompactPiece } from './CompactPiece'
 import { ComposerHeading } from './ComposerHeading'
 import { VideoFeed } from './VideoFeed'
 import type { Video } from './VideoFeed'
+import { SetlistPickerData } from './SetlistPickerData'
 
 export function ComposersPage({ lib }: { lib: Library }) {
+  return <SetlistPickerData><ComposersContent lib={lib} /></SetlistPickerData>
+}
+
+function ComposersContent({ lib }: { lib: Library }) {
   const composers = lib.composers.filter((c) => !lib.hiddenIds.has(`composer:${c.id}`))
 
   return (

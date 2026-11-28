@@ -38,7 +38,10 @@ describe('composer management', () => {
     mocks.insert.mockResolvedValue({ error: null })
     mocks.update.mockReturnValue({ eq: vi.fn().mockResolvedValue({ error: null }) })
     mocks.from.mockImplementation((table: string) => ({
-      select: () => ({
+      select: () => table === 'sm_setlists' || table === 'sm_setlist_pieces' ? (() => {
+        const query = { is: () => query, order: () => query, range: () => Promise.resolve({ data: [], error: null }) }
+        return query
+      })() : ({
         order: () => {
           const result = { data: table === 'sm_composers' ? composers : table === 'sm_pieces' ? pieces : [], error: null }
           return Object.assign(Promise.resolve(result), { limit: () => Promise.resolve(result) })
