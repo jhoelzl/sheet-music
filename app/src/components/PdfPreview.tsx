@@ -111,6 +111,7 @@ export function PdfPreview({ lib }: { lib: Library }) {
           <button type="button" className="btn pdf-close" onClick={closePdf}>{piece ? '← Library' : '← Close'}</button>
           <div className="modal-title">
             <strong>{preview.title}</strong>
+            {preview.subtitle && <span className="modal-subtitle">{preview.subtitle}</span>}
             {preview.pages ? <span className="page-count">{preview.pages} {preview.pages === 1 ? 'page' : 'pages'}</span> : null}
           </div>
           {piece && scores.length > 1 && (

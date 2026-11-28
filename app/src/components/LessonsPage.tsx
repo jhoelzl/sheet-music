@@ -10,6 +10,7 @@ import { Markdown } from '../lib/markdown'
 import { supabase } from '../supabase'
 import type { Instrument, Lesson, LessonGroup, TeachingMaterial } from '../supabase'
 import { SetlistTunePicker } from './SetlistTunePicker'
+import { pieceSecondaryText } from '../lib/pieces'
 import { SetlistTuneDetails } from './SetlistTuneDetails'
 import { SearchPicker } from './SearchPicker'
 import { TagInput } from './TagInput'
@@ -590,7 +591,7 @@ export function LessonsPage({ lib, onDirtyChange }: { lib: LibraryData; onDirtyC
                   onAdd={(id) => changePiece(id, true)} onRemove={(id) => changePiece(id, false)}
                   openPieceId={openPieceId} onSelectPiece={(piece) => setOpenPieceId((current) => current === piece.id ? null : piece.id)} />
                 {openPiece && <section aria-label={`Details for ${openPiece.title}`}>
-                  <h4>{openPiece.title}</h4>
+                  <h4>{openPiece.title}{pieceSecondaryText(openPiece) ? ` · ${pieceSecondaryText(openPiece)}` : ''}</h4>
                   <SetlistTuneDetails piece={openPiece} composerNamesOf={lib.composerNamesOf} onOpenPdf={(piece) => void lib.openPdf(piece)} />
                 </section>}
               </section>

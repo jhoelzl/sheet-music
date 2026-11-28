@@ -100,7 +100,7 @@ describe('focused library', () => {
     mocks.failDelete = false
     vi.stubGlobal('confirm', vi.fn(() => true))
     localStorage.clear()
-    mocks.pieces = [{ id: 'p1', composer_id: 'c1', title: 'Romance', subtitle: 'Étude', tags: ['calm'], play_progress: 50, links: [] }]
+    mocks.pieces = [{ id: 'p1', composer_id: 'c1', title: 'Romance', catalogue_number: 'Op. 28 No. 1', subtitle: 'Étude', tags: ['calm'], play_progress: 50, links: [] }]
     mocks.scores = [{ id: 's1', piece_id: 'p1', pdf_path: 'romance.pdf', pdf_pages: 2, musical_key: 'C major', instrument: 'piano', lead_sheet: false, tags: ['piano'], position: 0 }]
     mocks.composerLinks = [{ piece_id: 'p1', composer_id: 'c1', position: 0 }]
     mocks.materials = []
@@ -348,7 +348,7 @@ describe('focused library', () => {
     expect(Date.parse(link.added_at)).toBeLessThanOrEqual(Date.now())
   })
 
-  it('adds a piece with an optional subtitle and a score', async () => {
+  it('adds a piece with an optional catalogue number, subtitle and score', async () => {
     vi.stubGlobal('crypto', { randomUUID: () => 'uuid-1' })
     mocks.scores[0].tags = ['piano', 'duet']
     const user = userEvent.setup()
@@ -363,6 +363,7 @@ describe('focused library', () => {
     await user.click(screen.getByRole('button', { name: 'Fanny Mendelssohn' }))
     expect(screen.getByRole('button', { name: 'Delete composer Fanny Mendelssohn' })).toBeTruthy()
     await user.type(screen.getByLabelText('Title'), 'Nocturne')
+    await user.type(screen.getByLabelText('Catalogue number'), 'Op. 9 No. 2')
     await user.type(screen.getByLabelText('Subtitle'), 'Op. 9 No. 2')
     await user.upload(screen.getByLabelText('PDF score (optional)'), new File(['x'], 'nocturne.pdf', { type: 'application/pdf' }))
     await user.selectOptions(screen.getByLabelText('Key'), 'Eb major')
@@ -373,6 +374,7 @@ describe('focused library', () => {
 
     await waitFor(() => expect(mocks.insert).toHaveBeenCalledWith('sm_pieces', expect.objectContaining({
       title: 'Nocturne',
+      catalogue_number: 'Op. 9 No. 2',
       subtitle: 'Op. 9 No. 2',
       composer_id: 'c1',
     })))
@@ -1178,17 +1180,21 @@ describe('focused library', () => {
     expect(mocks.update).toHaveBeenCalledWith('sm_pieces', { title: "Moanin'" }, 'id', 'p1')
   })
 
-  it('displays and saves a piece subtitle and score key', async () => {
+  it('displays and saves a piece catalogue number, subtitle and score key', async () => {
     const user = userEvent.setup()
     render(<TestLibrary />)
     await user.click(await screen.findByText('Romance', { selector: 'summary strong' }))
-    expect(screen.getByText('Étude', { selector: '.piece-subtitle' })).toBeTruthy()
+    expect(screen.getByText('Op. 28 No. 1 · Étude', { selector: '.piece-subtitle' })).toBeTruthy()
+    const catalogue = screen.getByRole('textbox', { name: 'Catalogue number for Romance' })
+    await user.clear(catalogue)
+    await user.type(catalogue, 'BWV 846')
     await user.clear(screen.getByRole('textbox', { name: 'Subtitle for Romance' }))
     await user.type(screen.getByRole('textbox', { name: 'Subtitle for Romance' }), 'Op. 1')
     await user.selectOptions(screen.getByRole('combobox', { name: 'Key for score 1 of Romance' }), 'A minor')
 
     await waitFor(() => {
       expect(mocks.update).toHaveBeenCalledWith('sm_pieces', { subtitle: 'Op. 1' }, 'id', 'p1')
+      expect(mocks.update).toHaveBeenCalledWith('sm_pieces', { catalogue_number: 'BWV 846' }, 'id', 'p1')
       expect(mocks.update).toHaveBeenCalledWith('sm_piece_scores', { musical_key: 'A minor' }, 'id', 's1')
     })
   })

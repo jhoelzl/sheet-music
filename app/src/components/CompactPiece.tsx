@@ -4,6 +4,7 @@ import { statusOf } from '../lib/status'
 import type { Piece } from '../supabase'
 import { PieceCard } from './PieceCard'
 import { ScoreCount } from './PieceParts'
+import { pieceSecondaryText } from '../lib/pieces'
 
 export function CompactPiece({ lib, p }: { lib: Library; p: Piece }) {
   const [opened, setOpened] = useState(false)
@@ -15,7 +16,7 @@ export function CompactPiece({ lib, p }: { lib: Library; p: Piece }) {
         <span className="compact-piece-info">
           <span className="compact-piece-title">
             <strong>{p.title}</strong>
-            {p.subtitle && <span className="compact-piece-subtitle">{p.subtitle}</span>}
+            {pieceSecondaryText(p) && <span className="compact-piece-subtitle">{pieceSecondaryText(p)}</span>}
             <ScoreCount lib={lib} p={p} />
           </span>
           <span>{lib.composerNamesOf(p)}{p.instruments.length > 0 ? ` · ${p.instruments.join(', ')}` : ''}{keys.length > 0 ? ` · ${keys.join(', ')}` : ''}</span>

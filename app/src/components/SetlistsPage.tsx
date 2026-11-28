@@ -8,6 +8,7 @@ import { dropIndex, moveItem } from '../lib/reorder'
 import { confirmDelete } from '../lib/confirmDelete'
 import { todayISO } from '../lib/dates'
 import { scoreLabel } from '../lib/scores'
+import { pieceSecondaryText } from '../lib/pieces'
 import { SetlistComment } from './SetlistComment'
 import { SetlistPlayer } from './SetlistPlayer'
 import type { PlayerEntry } from './SetlistPlayer'
@@ -445,6 +446,7 @@ export function SetlistsPage({ lib }: { lib: LibraryData }) {
   const playerEntries: PlayerEntry[] = orderedRows.map(({ entry, piece }) => ({
     id: entry.id,
     title: piece?.title ?? entry.placeholder ?? '',
+    catalogueNumber: piece?.catalogue_number ?? null,
     subtitle: piece?.subtitle ?? null,
     composers: piece ? lib.composerNamesOf(piece) : '',
     comment: entry.comment,
@@ -579,7 +581,7 @@ export function SetlistsPage({ lib }: { lib: LibraryData }) {
                       <span className="setlist-piece-copy">
                         <strong>{title}</strong>
                         {piece ? <>
-                          {piece.subtitle && <span>{piece.subtitle}</span>}
+                          {pieceSecondaryText(piece) && <span>{pieceSecondaryText(piece)}</span>}
                           <small>{lib.composerNamesOf(piece)}{piece.musical_key ? ` · ${piece.musical_key}` : ''}</small>
                           <SetlistComment comment={entry.comment} title={title} disabled={entriesDisabled}
                             onSave={(value) => saveComment(entry, value)} />

@@ -34,6 +34,12 @@ export function PieceCard({ lib, p }: { lib: Library; p: Piece }) {
           <span>Setlists</span>
           <AddToSetlists piece={p} />
         </div>
+        <label className="piece-detail-field">Catalogue no.
+          <input aria-label={`Catalogue number for ${p.title}`} placeholder="BWV, K., Op., etc." defaultValue={p.catalogue_number ?? ''} onBlur={(e) => {
+            const catalogueNumber = e.target.value.trim()
+            if (catalogueNumber !== (p.catalogue_number ?? '')) lib.update(p, { catalogue_number: catalogueNumber || null })
+          }} />
+        </label>
         <label className="piece-detail-field">Subtitle
           <input aria-label={`Subtitle for ${p.title}`} defaultValue={p.subtitle ?? ''} onBlur={(e) => {
             const subtitle = e.target.value.trim()

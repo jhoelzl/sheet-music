@@ -16,12 +16,13 @@ import { FILTERS, MISSING_DATA_FILTERS, SORTS, VIEWS, sortPieces } from '../lib/
 import type { MissingDataFilter, TableKey, View } from '../lib/sorting'
 import { statusOf } from '../lib/status'
 import { DEFAULT_USER_SETTINGS } from '../lib/userSettings'
+import { pieceSecondaryText } from '../lib/pieces'
 import type { UserSettings } from '../lib/userSettings'
 import { useUrlEnum, useUrlOptional, useUrlString } from './useUrlState'
 
 export type Toast = { id: number; message: string; kind: 'error' | 'info'; undo?: () => void; actionLabel?: string }
 export type Panel = 'composer' | 'piece' | null
-export type Preview = { id: string; pieceId: string | null; title: string; url: string | null; pages: number | null; error: string | null }
+export type Preview = { id: string; pieceId: string | null; title: string; subtitle: string | null; url: string | null; pages: number | null; error: string | null }
 export type BrowseScore = { pieceId: string; scoreId: string }
 type PieceUploadStatus = { state: 'pending' | 'success' | 'error'; stage: UploadStage; title: string; detail?: string }
 type PieceScoreAttempt = { pieceId: string; scoreId: string; linkError: string | null }
@@ -125,6 +126,7 @@ export function useLibrary(defaults: UserSettings = DEFAULT_USER_SETTINGS, userI
   const [newScoreTags, setNewScoreTags] = useState<string[]>(['piano'])
   const [newComposerIds, setNewComposerIds] = useState<string[]>([])
   const [newTags, setNewTags] = useState<string[]>([])
+  const [newCatalogueNumber, setNewCatalogueNumber] = useState('')
   const [newSubtitle, setNewSubtitle] = useState('')
   const [newMusicalKey, setNewMusicalKey] = useState('')
   const [tagFilter, setTagFilter] = useUrlOptional('libraryTag')
@@ -276,6 +278,7 @@ export function useLibrary(defaults: UserSettings = DEFAULT_USER_SETTINGS, userI
         const scoreId = file ? crypto.randomUUID() : ''
         const request = supabase.from('sm_pieces').insert({
           title: title.trim(),
+          catalogue_number: newCatalogueNumber.trim() || null,
           subtitle: newSubtitle.trim() || null,
           composer_id: newComposerIds[0],
           ...(newTags.length ? { tags: newTags } : {}),
@@ -338,7 +341,7 @@ export function useLibrary(defaults: UserSettings = DEFAULT_USER_SETTINGS, userI
       } else {
         await load()
       }
-      setTitle(''); setNewSubtitle(''); setNewMusicalKey(''); setNewComposerIds([]); setFile(null); setNewScoreTags(['piano']); setNewTags([]); setPanel(null)
+      setTitle(''); setNewCatalogueNumber(''); setNewSubtitle(''); setNewMusicalKey(''); setNewComposerIds([]); setFile(null); setNewScoreTags(['piano']); setNewTags([]); setPanel(null)
       setPieceScoreAttempt(null)
     } catch (error) {
       if (file) {
@@ -356,7 +359,7 @@ export function useLibrary(defaults: UserSettings = DEFAULT_USER_SETTINGS, userI
   const discardPieceUpload = () => {
     if (!window.confirm('The previous request may still complete. Check the library before starting over. Discard this upload?')) return
     setPieceScoreAttempt(null); setPieceSaveUncertain(false); setPieceUploadStatus(null)
-    setTitle(''); setNewSubtitle(''); setNewMusicalKey(''); setNewComposerIds([]); setFile(null); setNewScoreTags(['piano']); setNewTags([]); setPanel(null)
+    setTitle(''); setNewCatalogueNumber(''); setNewSubtitle(''); setNewMusicalKey(''); setNewComposerIds([]); setFile(null); setNewScoreTags(['piano']); setNewTags([]); setPanel(null)
   }
 
   const practicedToday = new Set(logs.filter((l) => l.practiced_on === todayISO()).map((l) => l.piece_id))
@@ -586,9 +589,9 @@ export function useLibrary(defaults: UserSettings = DEFAULT_USER_SETTINGS, userI
     if (next !== c.name) void run(supabase.from('sm_composers').update({ name: next }).eq('id', c.id))
   }
 
-  const openStoredPdf = async (id: string, pieceId: string | null, title: string, path: string, pages: number | null) => {
+  const openStoredPdf = async (id: string, pieceId: string | null, title: string, subtitle: string | null, path: string, pages: number | null) => {
     const request = ++previewRequest.current
-    setPreview({ id, pieceId, title, url: null, pages, error: null })
+    setPreview({ id, pieceId, title, subtitle, url: null, pages, error: null })
     try {
       const { data, error } = await supabase.storage.from(PDF_STORAGE_BUCKET).createSignedUrl(path, PDF_SIGNED_URL_TTL_SECONDS)
       if (request !== previewRequest.current) return
@@ -603,12 +606,12 @@ export function useLibrary(defaults: UserSettings = DEFAULT_USER_SETTINGS, userI
   const openPdf = async (p: Piece, score: PieceScore | null = primaryScore(p)) => {
     setBrowseScores(null)
     setBrowseMaterials(null)
-    if (score) await openStoredPdf(score.id, p.id, p.title, score.pdf_path, score.pdf_pages ?? null)
+    if (score) await openStoredPdf(score.id, p.id, p.title, pieceSecondaryText(p) || null, score.pdf_path, score.pdf_pages ?? null)
   }
   const openBrowsePdf = (p: Piece, score: PieceScore) =>
-    openStoredPdf(score.id, p.id, p.title, score.pdf_path, score.pdf_pages ?? null)
+    openStoredPdf(score.id, p.id, p.title, pieceSecondaryText(p) || null, score.pdf_path, score.pdf_pages ?? null)
   const openBrowseMaterialPdf = (material: TeachingMaterial) =>
-    openStoredPdf(material.id, null, material.title, material.pdf_path, null)
+    openStoredPdf(material.id, null, material.title, null, material.pdf_path, null)
   const openMaterialPdf = (material: TeachingMaterial, selection?: TeachingMaterial[]) => {
     setBrowseScores(null)
     setBrowseMaterials(selection ?? null)
@@ -719,7 +722,7 @@ export function useLibrary(defaults: UserSettings = DEFAULT_USER_SETTINGS, userI
   const visible = pieces.filter((p) => {
     if (hiddenIds.has(p.id)) return false
     if (terms.length) {
-      const haystack = normalizeSearch([p.title, p.subtitle, ...keysOf(p), composerNamesOf(p), p.notes, ...p.instruments, ...scoresOf(p).flatMap((score) => score.tags), ...(p.tags ?? [])].filter(Boolean).join(' '))
+      const haystack = normalizeSearch([p.title, p.catalogue_number, p.subtitle, ...keysOf(p), composerNamesOf(p), p.notes, ...p.instruments, ...scoresOf(p).flatMap((score) => score.tags), ...(p.tags ?? [])].filter(Boolean).join(' '))
       if (!terms.every((t) => haystack.includes(t))) return false
     }
     if (instrumentFilter !== 'all' && !p.instruments.includes(instrumentFilter)) return false
@@ -785,7 +788,7 @@ export function useLibrary(defaults: UserSettings = DEFAULT_USER_SETTINGS, userI
     search, setSearch, filter, setFilter, missingDataFilter, setMissingDataFilter, instrumentFilter, setInstrumentFilter, tagFilter, setTagFilter,
     filtering, noMatches, clearFilters, applyDefaults, composerNameOf, composerIdsOf, composerNamesOf,
     // new-item form state
-    composerName, setComposerName, composerSaving, composersLoaded, title, setTitle, newSubtitle, setNewSubtitle, newMusicalKey, setNewMusicalKey, newComposerIds, setNewComposerIds, file, setFile, newScoreTags, setNewScoreTags, newTags, setNewTags, pieceSaving, pieceUploadStatus, setPieceUploadStatus, pieceScoreAttempt, pieceSaveUncertain, discardPieceUpload,
+    composerName, setComposerName, composerSaving, composersLoaded, title, setTitle, newCatalogueNumber, setNewCatalogueNumber, newSubtitle, setNewSubtitle, newMusicalKey, setNewMusicalKey, newComposerIds, setNewComposerIds, file, setFile, newScoreTags, setNewScoreTags, newTags, setNewTags, pieceSaving, pieceUploadStatus, setPieceUploadStatus, pieceScoreAttempt, pieceSaveUncertain, discardPieceUpload,
     // actions
     dismissToast, cleanupFiles, closePdf, pdfUrl, openMaterialPdf, openBrowseMaterialPdf, openBrowsePdf, startScoreBrowse, recordPdfPages, recordMaterialPdfPages, addComposer, addPiece, togglePracticed, update, setPieceComposers, remove, startEdit, commitEdit,
     addLink, removeLink, addScore, updateScore, removeScore, removeComposer, startEditComposer, commitComposerEdit, openPdf,
