@@ -136,7 +136,11 @@ export function SetlistPlayer({ name, entries, pdfUrl, onClose, onPages }: {
         <label className="player-jump">Jump to
           <select aria-label="Jump to tune" value={index} onChange={(event) => go(Number(event.target.value))}>
             {entries.map((entry, position) => (
-              <option key={entry.id} value={position}>{position + 1}. {entry.title}</option>
+              <option key={entry.id} value={position}>
+                {position + 1}. {entry.title}{entry.piece && [entry.catalogueNumber, entry.subtitle].filter(Boolean).length
+                  ? ` · ${[entry.catalogueNumber, entry.subtitle].filter(Boolean).join(' · ')}`
+                  : ''}
+              </option>
             ))}
           </select>
         </label>
