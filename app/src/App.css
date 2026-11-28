@@ -678,7 +678,7 @@ button.tag:hover, button.tag.on { border-color: var(--accent-strong); background
 .composer-section .compact-piece { border: 0; border-radius: 0; border-bottom: 1px solid var(--line); }
 .composer-section .compact-piece:last-child { border-bottom: 0; }
 
-.setlist-layout { display: grid; grid-template-columns: minmax(260px, 320px) minmax(0, 1fr); gap: 20px; align-items: start; }
+.setlist-layout { display: grid; grid-template-columns: minmax(210px, 260px) minmax(0, 1fr); gap: 16px; align-items: start; }
 .setlist-sidebar, .setlist-editor { min-width: 0; padding: 20px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); }
 .setlist-sidebar-header { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 16px; padding-bottom: 12px; border-bottom: 1px solid var(--line); }
 .setlist-sidebar-header h3 { margin: 0; font-size: 16px; font-weight: 700; letter-spacing: -.01em; }
@@ -702,10 +702,10 @@ button.tag:hover, button.tag.on { border-color: var(--accent-strong); background
 .setlist-tab-moves { display: flex; align-items: center; gap: 2px; opacity: .7; }
 .setlist-tab-row:hover .setlist-tab-moves, .setlist-tab-row.on .setlist-tab-moves { opacity: 1; }
 .setlist-tab-row .icon-btn { width: 26px; height: 26px; flex-shrink: 0; }
-.setlist-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; padding-bottom: 16px; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
-.setlist-heading-main { display: grid; gap: 8px; flex: 1; min-width: 0; }
-.setlist-title-wrap { display: flex; align-items: center; gap: 8px; min-width: 0; }
-.setlist-title-wrap h3 { margin: 0; font-size: 22px; font-weight: 700; letter-spacing: -.01em; line-height: 1.25; overflow-wrap: anywhere; }
+.setlist-heading { display: flex; flex-direction: column; gap: 12px; padding-bottom: 16px; border-bottom: 1px solid var(--line); }
+.setlist-heading-main { display: grid; gap: 8px; width: 100%; min-width: 0; }
+.setlist-title-wrap { display: flex; align-items: center; gap: 8px; min-width: 0; width: 100%; }
+.setlist-title-wrap h3 { margin: 0; font-size: 24px; font-weight: 700; letter-spacing: -.01em; line-height: 1.25; overflow-wrap: anywhere; }
 .setlist-title-edit { flex-shrink: 0; opacity: .6; }
 .setlist-title-edit:hover { opacity: 1; }
 .setlist-meta { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; font-size: 13px; }
@@ -714,40 +714,46 @@ button.tag:hover, button.tag.on { border-color: var(--accent-strong); background
 .setlist-schedule { display: inline-flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .setlist-date-info { display: inline-flex; align-items: center; gap: 6px; color: var(--muted); font-size: 12px; }
 .setlist-schedule-toggle { font-size: 12px; }
-.setlist-heading-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+.setlist-heading-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding-top: 2px; }
 .setlist-play-btn { display: inline-flex; align-items: center; gap: 8px; padding: 8px 18px; font-size: 14px; font-weight: 700; border-radius: 10px; box-shadow: 0 2px 8px #4f46e525; }
 .setlist-rename { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-.setlist-rename input { font-size: 18px; font-weight: 600; padding: 6px 12px; width: min(280px, 100%); }
+.setlist-rename input { font-size: 18px; font-weight: 600; padding: 6px 12px; width: min(320px, 100%); }
 .setlist-empty-cue { display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 12px; padding: 40px 20px; margin: 20px 0; background: var(--subtle); border: 1px dashed var(--line-strong); border-radius: var(--radius); }
 .setlist-empty-icon { display: grid; place-items: center; width: 48px; height: 48px; border-radius: 50%; background: var(--accent-soft); color: var(--accent); }
 .setlist-empty-cue p { margin: 0; max-width: 38ch; color: var(--muted); font-size: 14px; line-height: 1.4; }
 .setlist-order { display: grid; gap: 10px; padding: 16px 0 24px; margin: 0; list-style: none; }
-.setlist-order > li { --rail: 0px; display: flex; flex-wrap: wrap; align-items: center; gap: 12px; min-width: 0; padding: 12px 14px; background: var(--subtle); border: 1px solid var(--line); border-radius: 12px; transition: transform .16s ease, box-shadow .16s ease, border-color .16s ease; }
+.setlist-order > li { display: flex; flex-direction: column; gap: 8px; min-width: 0; padding: 12px 14px; background: var(--subtle); border: 1px solid var(--line); border-radius: 12px; transition: transform .16s ease, box-shadow .16s ease, border-color .16s ease; }
 .setlist-order > li:hover { border-color: var(--line-strong); background: var(--surface); }
 .setlist-order li.placeholder { background: var(--accent-soft); border: 1px dashed var(--accent-line); }
 .setlist-order li.dragging { position: relative; z-index: 2; transition: none; border-color: var(--accent-line); background: var(--surface); box-shadow: 0 12px 28px rgba(0, 0, 0, .12); }
 .setlist-order li.placeholder.dragging { border-style: dashed; background: var(--surface); }
+.setlist-row-main { display: flex; align-items: center; gap: 10px; min-width: 0; width: 100%; }
 .setlist-drag-handle { flex-shrink: 0; display: inline-flex; align-items: center; justify-content: center; width: 30px; height: 36px; margin: 0; padding: 0; color: var(--icon); background: none; border: 0; border-radius: 6px; cursor: grab; touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
 .setlist-drag-handle:hover:not(:disabled) { color: var(--accent); background: var(--accent-soft); }
 .setlist-drag-handle:disabled, .setlist-drag-handle[aria-disabled="true"] { cursor: default; opacity: .4; }
 .setlist-order li.dragging .setlist-drag-handle { cursor: grabbing; color: var(--accent); }
 .setlist-number { display: grid; place-items: center; flex: 0 0 30px; height: 30px; color: var(--accent); background: var(--accent-soft); border-radius: 50%; font-size: 13px; font-weight: 700; }
 .setlist-marker { display: grid; place-items: center; flex: 0 0 30px; height: 30px; color: var(--accent); background: var(--surface); border: 1px solid var(--accent-line); border-radius: 8px; }
-.setlist-piece-copy { display: grid; flex: 1; min-width: 0; gap: 3px; }
+.setlist-piece-copy { display: grid; flex: 1; min-width: 0; gap: 2px; }
 .setlist-piece-copy strong { font-size: 15px; overflow-wrap: anywhere; }
 .setlist-piece-copy > span, .setlist-piece-copy small { color: var(--muted); font-size: 12px; overflow-wrap: anywhere; }
 .setlist-order li.placeholder .setlist-piece-copy strong { color: var(--accent); font-style: italic; }
 .setlist-order li.placeholder .setlist-piece-copy small { color: var(--accent); font-size: 10px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }
 .setlist-piece-copy .setlist-comment { min-height: 40px; margin-top: 4px; font-size: 12px; }
-.setlist-score { display: flex; align-items: center; gap: 6px; margin-top: 4px; color: var(--muted); font-size: 12px; font-weight: 600; }
-.setlist-score select { width: auto; height: 28px; padding: 0 8px; font-size: 12px; }
-.setlist-comment-view { display: flex; align-items: flex-start; gap: 6px; margin-top: 6px; padding: 6px 10px; font-size: 12px; color: var(--text); background: var(--surface); border: 1px dashed var(--line); border-radius: 8px; cursor: text; }
+.setlist-piece-actions { display: flex; align-items: center; gap: 4px; flex-shrink: 0; }
+.setlist-piece-actions .icon-btn { width: 28px; height: 28px; }
+.setlist-row-extras { display: grid; gap: 6px; width: 100%; min-width: 0; padding-left: 80px; }
+.setlist-score { display: flex; align-items: center; gap: 6px; margin-top: 4px; color: var(--muted); font-size: 12px; font-weight: 600; max-width: 100%; }
+.setlist-score select { width: auto; max-width: 100%; height: 28px; padding: 0 8px; font-size: 12px; }
+.setlist-comment-view { display: flex; align-items: flex-start; gap: 8px; margin-top: 4px; padding: 8px 12px; font-size: 12px; color: var(--text); background: var(--surface); border: 1px dashed var(--line); border-radius: 8px; cursor: text; min-width: 0; max-width: 100%; overflow-wrap: anywhere; }
 .setlist-comment-view:not(.disabled):hover { border-color: var(--accent-line); background: var(--hover); }
 .setlist-comment-view.disabled { cursor: default; }
-.setlist-comment-view .md { flex: 1; min-width: 0; }
-.setlist-comment-edit { flex-shrink: 0; padding: 0 2px; color: var(--muted); background: none; border: 0; font-size: 11px; font-weight: 600; }
+.setlist-comment-view .md { flex: 1; min-width: 0; overflow-wrap: anywhere; word-break: break-word; }
+.setlist-comment-view .md ul, .setlist-comment-view .md ol { padding-left: 16px; }
+.setlist-comment-view .md li { overflow-wrap: anywhere; word-break: break-word; }
+.setlist-comment-edit { flex-shrink: 0; padding: 0 4px; color: var(--muted); background: none; border: 0; font-size: 11px; font-weight: 600; }
 .setlist-comment-edit:hover { color: var(--accent); }
-.setlist-comment-add { align-self: flex-start; margin-top: 4px; padding: 0; color: var(--muted); background: none; border: 0; font-size: 11px; }
+.setlist-comment-add { align-self: flex-start; margin-top: 2px; padding: 0; color: var(--muted); background: none; border: 0; font-size: 11px; }
 .setlist-comment-add:hover { color: var(--accent); }
 .setlist-comment-md { color: var(--muted); }
 .md { display: grid; gap: 3px; }
@@ -830,15 +836,13 @@ button.tag:hover, button.tag.on { border-color: var(--accent-strong); background
 .player-current strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .player-current span { color: var(--muted); font-size: 12px; overflow-wrap: anywhere; }
 .player-comment { color: var(--accent); font-size: 12px; overflow-wrap: anywhere; }
-@media (max-width: 640px) {
+@media (max-width: 720px) {
   .setlist-layout { grid-template-columns: 1fr; }
   .setlist-sidebar { display: grid; gap: 12px; }
   .setlist-create { margin: 0; }
   .setlist-create-schedule { grid-template-columns: 1fr; }
   .setlist-heading-actions { justify-content: flex-start; }
-  .setlist-order > li { --rail: 72px; flex-wrap: wrap; }
-  .setlist-piece-copy { flex-basis: calc(100% - var(--rail) - 12px); }
-  .setlist-piece-actions { margin-left: calc(var(--rail) + 12px); }
+  .setlist-row-extras { padding-left: 0; }
 }
 @media (max-width: 640px) {
   .toolbar .search-field { flex: 1 1 150px; }

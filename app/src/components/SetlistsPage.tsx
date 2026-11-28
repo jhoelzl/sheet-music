@@ -613,24 +613,41 @@ export function SetlistsPage({ lib }: { lib: LibraryData }) {
                   const chosenScore = scoreOptions.find((score) => score.id === entry.score_id) ?? scoreOptions[0] ?? null
                   return (
                     <li key={entry.id} className={classes || undefined} style={transform ? { transform } : undefined}>
-                      <button type="button" className="setlist-drag-handle" aria-label={`Reorder ${title}`} disabled={isArchived || membersLoading || loadedId !== selectedId || visibleRows.length < 2}
-                        aria-disabled={entriesDisabled || undefined}
-                        aria-keyshortcuts="ArrowUp ArrowDown" title="Drag or use arrow keys to reorder"
-                        onKeyDown={(event) => {
-                          if (event.key === 'ArrowUp' || event.key === 'ArrowDown') {
-                            event.preventDefault()
-                            if (!entriesDisabled) moveEntry(index, event.key === 'ArrowUp' ? -1 : 1)
-                          }
-                        }} onPointerDown={(event) => startDrag(event, row)}
-                        onPointerMove={moveDrag} onPointerUp={endDrag} onPointerCancel={cancelDrag}>
-                        {GripIcon}
-                      </button>
-                      {piece ? <span className="setlist-number">{number}</span> : <span className="setlist-marker" aria-hidden="true">{PauseIcon}</span>}
-                      <span className="setlist-piece-copy">
-                        <strong>{title}</strong>
-                        {piece ? <>
-                          {pieceSecondaryText(piece) && <span>{pieceSecondaryText(piece)}</span>}
-                          <small>{lib.composerNamesOf(piece)}{piece.musical_key ? ` · ${piece.musical_key}` : ''}</small>
+                      <div className="setlist-row-main">
+                        <button type="button" className="setlist-drag-handle" aria-label={`Reorder ${title}`} disabled={isArchived || membersLoading || loadedId !== selectedId || visibleRows.length < 2}
+                          aria-disabled={entriesDisabled || undefined}
+                          aria-keyshortcuts="ArrowUp ArrowDown" title="Drag or use arrow keys to reorder"
+                          onKeyDown={(event) => {
+                            if (event.key === 'ArrowUp' || event.key === 'ArrowDown') {
+                              event.preventDefault()
+                              if (!entriesDisabled) moveEntry(index, event.key === 'ArrowUp' ? -1 : 1)
+                            }
+                          }} onPointerDown={(event) => startDrag(event, row)}
+                          onPointerMove={moveDrag} onPointerUp={endDrag} onPointerCancel={cancelDrag}>
+                          {GripIcon}
+                        </button>
+                        {piece ? <span className="setlist-number">{number}</span> : <span className="setlist-marker" aria-hidden="true">{PauseIcon}</span>}
+                        <span className="setlist-piece-copy">
+                          <strong>{title}</strong>
+                          {piece ? <>
+                            {pieceSecondaryText(piece) && <span>{pieceSecondaryText(piece)}</span>}
+                            <small>{lib.composerNamesOf(piece)}{piece.musical_key ? ` · ${piece.musical_key}` : ''}</small>
+                          </> : <small>Placeholder</small>}
+                        </span>
+                        <div className="setlist-piece-actions">
+                          {piece && (
+                            <button type="button" className="icon-btn" aria-label={`Open score for ${title}`} title={chosenScore ? 'Open the score' : 'No PDF attached to this tune'}
+                              disabled={!chosenScore} onClick={() => void lib.openPdf(piece, chosenScore ?? undefined)}>{PdfIcon}</button>
+                          )}
+                          {piece && (
+                            <button type="button" className="icon-btn" aria-label={`${showingDetails ? 'Hide' : 'Show'} details for ${title}`} aria-expanded={showingDetails} title="Tune details"
+                              onClick={() => setOpenDetails(showingDetails ? null : entry.id)}>{InfoIcon}</button>
+                          )}
+                          <DeleteButton label={`Delete ${title} from ${selected.name}`} disabled={entriesDisabled} onClick={() => removeEntry(entry)} />
+                        </div>
+                      </div>
+                      {piece && (
+                        <div className="setlist-row-extras">
                           <SetlistComment comment={entry.comment} title={title} disabled={entriesDisabled}
                             onSave={(value) => saveComment(entry, value)} />
                           {scoreOptions.length > 1 && (
@@ -642,19 +659,8 @@ export function SetlistsPage({ lib }: { lib: LibraryData }) {
                               </select>
                             </label>
                           )}
-                        </> : <small>Placeholder</small>}
-                      </span>
-                      <div className="setlist-piece-actions">
-                        {piece && (
-                          <button type="button" className="icon-btn" aria-label={`Open score for ${title}`} title={chosenScore ? 'Open the score' : 'No PDF attached to this tune'}
-                            disabled={!chosenScore} onClick={() => void lib.openPdf(piece, chosenScore ?? undefined)}>{PdfIcon}</button>
-                        )}
-                        {piece && (
-                          <button type="button" className="icon-btn" aria-label={`${showingDetails ? 'Hide' : 'Show'} details for ${title}`} aria-expanded={showingDetails} title="Tune details"
-                            onClick={() => setOpenDetails(showingDetails ? null : entry.id)}>{InfoIcon}</button>
-                        )}
-                        <DeleteButton label={`Delete ${title} from ${selected.name}`} disabled={entriesDisabled} onClick={() => removeEntry(entry)} />
-                      </div>
+                        </div>
+                      )}
                       {showingDetails && piece && (
                         <SetlistTuneDetails piece={piece} composerNamesOf={lib.composerNamesOf} onOpenPdf={(target) => void lib.openPdf(target)} />
                       )}
