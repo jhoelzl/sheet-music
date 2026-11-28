@@ -16,7 +16,7 @@ import { SetlistTuneDetails } from './SetlistTuneDetails'
 import { SetlistTunePicker } from './SetlistTunePicker'
 import { DeleteButton } from './DeleteButton'
 import { ActivityCalendar } from './ActivityCalendar'
-import { ArchiveIcon, CalendarIcon, EditIcon, GripIcon, InfoIcon, MusicIcon, PauseIcon, PdfIcon, PlayIcon } from './icons'
+import { ArchiveIcon, CalendarIcon, EditIcon, GripIcon, InfoIcon, PauseIcon, PdfIcon, PlayIcon } from './icons'
 
 type Setlist = { id: string; name: string; position: number; archived_at: string | null; event_date: string | null; event_time: string | null }
 type SetlistEntry = { id: string; piece_id: string | null; position: number; placeholder: string | null; comment: string | null; score_id: string | null }
@@ -491,7 +491,6 @@ export function SetlistsPage({ lib }: { lib: LibraryData }) {
       {error && <div className="error" role="alert">{error}</div>}
       {!loading && <section className="practice-summary" aria-label="Setlist activity">
         <button type="button" className="practice-summary-toggle" aria-expanded={showActivity} aria-controls="setlist-activity" onClick={() => setShowActivity(!showActivity)}>
-          <span className="practice-summary-icon" aria-hidden="true">✦</span>
           <span className="practice-summary-copy"><strong>Your setlists</strong><span>{todayCount} {todayCount === 1 ? 'setlist' : 'setlists'} today</span></span>
           <span className="practice-summary-action">{showActivity ? 'Hide activity' : 'View activity'} <span aria-hidden="true">{showActivity ? '↑' : '↓'}</span></span>
         </button>
@@ -582,7 +581,6 @@ export function SetlistsPage({ lib }: { lib: LibraryData }) {
                 </div>
                 <div className="setlist-heading-actions">
                   <button type="button" className="btn primary setlist-play-btn" disabled={!entriesReady || !orderedRows.length} onClick={() => setPlaying(true)}>{PlayIcon} Play</button>
-                  {rename === null && !isArchived && <button type="button" className="link" disabled={busy} onClick={() => setRename(selected.name)}>Rename</button>}
                   <button type="button" className="link" disabled={busy} onClick={() => duplicateSetlist(selected)}>Duplicate</button>
                   {isArchived
                     ? <button type="button" className="link" disabled={busy} onClick={() => setArchived(selected, false)}>Restore</button>
@@ -594,7 +592,6 @@ export function SetlistsPage({ lib }: { lib: LibraryData }) {
               {membersLoading && <p className="muted">Loading entries…</p>}
               {orderedRows.length === 0 && !membersLoading && (
                 <div className="setlist-empty-cue">
-                  <span className="setlist-empty-icon">{MusicIcon}</span>
                   <p>This setlist is empty. Search tunes below to add songs, or insert breaks and announcements.</p>
                 </div>
               )}
