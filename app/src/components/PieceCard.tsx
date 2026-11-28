@@ -21,7 +21,6 @@ export function PieceCard({ lib, p }: { lib: Library; p: Piece }) {
           {p.pdf_pages ? <span className="page-count" title="Pages in the score">{p.pdf_pages} {p.pdf_pages === 1 ? 'page' : 'pages'}</span> : null}
         </div>
         <div className="piece-actions">
-          <AddToSetlists piece={p} />
           <EditDeleteButtons lib={lib} p={p} />
         </div>
       </div>
@@ -30,6 +29,10 @@ export function PieceCard({ lib, p }: { lib: Library; p: Piece }) {
           <span>Composers</span>
           <ComposerPicker composers={lib.composers} selectedIds={lib.composerIdsOf(p)}
             label={`Composers for ${p.title}`} requireOne onChange={(ids) => lib.setPieceComposers(p, ids)} />
+        </div>
+        <div className="piece-composer-group">
+          <span>Setlists</span>
+          <AddToSetlists piece={p} />
         </div>
         <label className="piece-detail-field">Subtitle
           <input aria-label={`Subtitle for ${p.title}`} defaultValue={p.subtitle ?? ''} onBlur={(e) => {

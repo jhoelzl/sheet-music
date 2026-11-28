@@ -70,8 +70,6 @@ describe('adding a library piece to setlists', () => {
   it('searches and adds multiple active setlists immediately without changing existing entries', async () => {
     const user = userEvent.setup()
     render(<SetlistPickerData><AddToSetlists piece={piece} /></SetlistPickerData>)
-    const trigger = screen.getByRole('button', { name: 'Add Romance to setlists' })
-    await user.click(trigger)
     const picker = await screen.findByRole('group', { name: 'Setlists for Romance' })
     expect(within(picker).getByText('Concert')).toBeTruthy()
     expect(within(picker).queryByRole('button', { name: 'Delete setlist Concert' })).toBeNull()
@@ -90,9 +88,6 @@ describe('adding a library piece to setlists', () => {
       { setlist_id: 's2', piece_id: 'p1', position: 5, placeholder: null },
       { setlist_id: 's4', piece_id: 'p1', position: 0, placeholder: null },
     ])
-    await user.click(trigger)
-    expect(screen.queryByRole('group', { name: 'Setlists for Romance' })).toBeNull()
-    await user.click(trigger)
     expect(await screen.findByText('Another concert')).toBeTruthy()
   })
 
@@ -100,7 +95,6 @@ describe('adding a library piece to setlists', () => {
     mocks.failInsert = 's4'
     const user = userEvent.setup()
     render(<SetlistPickerData><AddToSetlists piece={piece} /></SetlistPickerData>)
-    await user.click(screen.getByRole('button', { name: 'Add Romance to setlists' }))
     const search = await screen.findByRole('searchbox', { name: 'Search setlists for romance' })
     await user.type(search, 'Practice{Enter}')
     await waitFor(() => expect(screen.getByText('Practice')).toBeTruthy())
@@ -116,7 +110,6 @@ describe('adding a library piece to setlists', () => {
     mocks.failLoad = true
     const user = userEvent.setup()
     render(<SetlistPickerData><AddToSetlists piece={piece} /></SetlistPickerData>)
-    await user.click(screen.getByRole('button', { name: 'Add Romance to setlists' }))
     expect((await screen.findByRole('alert')).textContent).toContain('Load failed')
     expect(screen.queryByText(/No active setlists/)).toBeNull()
     mocks.failLoad = false
@@ -129,15 +122,13 @@ describe('adding a library piece to setlists', () => {
       setlist_id: 's1', piece_id: `other-${index}`, position: index, placeholder: null,
     }))
     mocks.entries.push({ setlist_id: 's4', piece_id: 'p1', position: 0, placeholder: null })
-    const user = userEvent.setup()
     render(<SetlistPickerData><AddToSetlists piece={piece} /></SetlistPickerData>)
-    await user.click(screen.getByRole('button', { name: 'Add Romance to setlists' }))
     const picker = await screen.findByRole('group', { name: 'Setlists for Romance' })
     expect(within(picker).getByText('Another concert')).toBeTruthy()
     expect(mocks.reads).toEqual(['sm_setlists', 'sm_setlist_pieces', 'sm_setlist_pieces'])
   })
 
-  it('loads setlists and memberships once for all pieces and retains them across reopening', async () => {
+  it('loads setlists and memberships once for all pieces and updates them in place', async () => {
     const user = userEvent.setup()
     render(<SetlistPickerData>
       <AddToSetlists piece={piece} />
@@ -145,16 +136,12 @@ describe('adding a library piece to setlists', () => {
       <AddToSetlists piece={piece} />
     </SetlistPickerData>)
     await waitFor(() => expect(mocks.reads).toEqual(['sm_setlists', 'sm_setlist_pieces']))
-    const romance = screen.getAllByRole('button', { name: 'Add Romance to setlists' })
-    await user.click(romance[0])
-    await user.click(screen.getByRole('button', { name: 'Add Waltz to setlists' }))
-    await user.click(romance[1])
+    expect(screen.getAllByRole('group', { name: 'Setlists for Romance' })).toHaveLength(2)
+    expect(screen.getByRole('group', { name: 'Setlists for Waltz' })).toBeTruthy()
     expect(mocks.reads).toEqual(['sm_setlists', 'sm_setlist_pieces'])
     const picker = screen.getAllByRole('group', { name: 'Setlists for Romance' })[0]
     await user.type(within(picker).getByRole('searchbox'), 'Practice{Enter}')
     await waitFor(() => expect(screen.getAllByRole('group', { name: 'Setlists for Romance' }).every((group) => within(group).queryByText('Practice'))).toBe(true))
-    await user.click(romance[0])
-    await user.click(romance[0])
     expect(within(screen.getAllByRole('group', { name: 'Setlists for Romance' })[1]).getByText('Practice')).toBeTruthy()
     expect(mocks.reads).toEqual(['sm_setlists', 'sm_setlist_pieces', 'sm_setlist_pieces'])
   })
@@ -166,7 +153,6 @@ describe('adding a library piece to setlists', () => {
     rendered.unmount()
     mocks.setlists.push({ id: 's5', name: 'New list', archived_at: null })
     render(<SetlistPickerData><AddToSetlists piece={piece} /></SetlistPickerData>)
-    await user.click(screen.getByRole('button', { name: 'Add Romance to setlists' }))
     const search = await screen.findByRole('searchbox')
     await user.type(search, 'New list')
     expect(screen.getByRole('button', { name: 'New list' })).toBeTruthy()

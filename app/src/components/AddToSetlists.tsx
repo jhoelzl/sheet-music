@@ -9,7 +9,6 @@ function errorMessage(reason: unknown, fallback: string): string {
 }
 
 export function AddToSetlists({ piece }: { piece: Piece }) {
-  const [open, setOpen] = useState(false)
   const { state, retry, add: addToSetlist } = useSetlistPickerData()
   const [error, setError] = useState('')
   const [message, setMessage] = useState('')
@@ -39,21 +38,14 @@ export function AddToSetlists({ piece }: { piece: Piece }) {
 
   return (
     <div className="piece-setlists">
-      <button type="button" className="btn setlist-add-trigger" aria-expanded={open} aria-label={`Add ${piece.title} to setlists`}
-        onClick={() => { if (!busyRef.current) setOpen((current) => !current) }}>+ Setlist</button>
-      {open && <div className="piece-setlists-picker">
-        {state.status === 'loading' ? <span>Loading setlists…</span> : state.status === 'error'
-          ? <span role="alert">{state.message} <button type="button" className="link" onClick={retry}>Retry</button></span>
-          : setlists.length === 0
-          ? <span>No active setlists. Create one on the Setlists page first.</span>
-          : <>
-            <SearchPicker items={setlists} selectedIds={existing} label={`Setlists for ${piece.title}`}
-              singular="setlist" plural="setlists" allowRemove={false} onChange={add} />
-            {existing.length > 0 && <span>Manage existing entries on the Setlists page.</span>}
-          </>}
-        {error && <span role="alert" className="setlist-picker-error">{error}</span>}
-        {message && <span role="status">{message}</span>}
-      </div>}
+      {state.status === 'loading' ? <span className="piece-setlists-status">Loading setlists…</span> : state.status === 'error'
+        ? <span className="piece-setlists-status" role="alert">{state.message} <button type="button" className="link" onClick={retry}>Retry</button></span>
+        : setlists.length === 0
+        ? <span className="piece-setlists-status">No active setlists.</span>
+        : <SearchPicker items={setlists} selectedIds={existing} label={`Setlists for ${piece.title}`}
+            singular="setlist" plural="setlists" allowRemove={false} onChange={add} />}
+      {error && <span role="alert" className="setlist-picker-error">{error}</span>}
+      {message && <span className="piece-setlists-status" role="status">{message}</span>}
     </div>
   )
 }
