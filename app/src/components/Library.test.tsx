@@ -155,6 +155,14 @@ describe('focused library', () => {
                 : []
         const result = { data, error: null }
         const promise = Promise.resolve(result)
+        if (table === 'sm_setlists' || table === 'sm_setlist_pieces') {
+          const query = {
+            is: () => query,
+            order: () => query,
+            range: () => promise,
+          }
+          return query
+        }
         const withLimit = Object.assign(promise, { limit: () => promise })
         return Object.assign(promise, {
           order: () => withLimit,

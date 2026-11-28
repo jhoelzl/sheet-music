@@ -10,8 +10,13 @@ import { PracticeCalendar } from './PracticeCalendar'
 import { TableView } from './TableView'
 import { Toolbar } from './Toolbar'
 import { UploadStatus } from './UploadStatus'
+import { SetlistPickerData } from './SetlistPickerData'
 
 export function Library({ lib, isIOS = false }: { lib: LibraryState; isIOS?: boolean }) {
+  return <SetlistPickerData><LibraryContent lib={lib} isIOS={isIOS} /></SetlistPickerData>
+}
+
+function LibraryContent({ lib, isIOS }: { lib: LibraryState; isIOS: boolean }) {
   const [showPractice, setShowPractice] = useState(false)
   const { composers, pieces, logs, panel, setPanel, view, visible, flat, noMatches } = lib
   const instrumentCount = new Set(pieces.flatMap(p => p.instruments ?? [])).size
