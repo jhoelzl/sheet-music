@@ -362,7 +362,7 @@ describe('setlists page', () => {
     const user = userEvent.setup()
     const rendered = render(<SetlistsPage lib={lib} />)
     await screen.findByRole('heading', { name: 'Friday' })
-    await user.click(screen.getByRole('button', { name: 'Rename' }))
+    await user.click(screen.getByRole('button', { name: 'Rename Friday' }))
     const input = screen.getByRole('textbox', { name: 'Edit setlist name' })
     await user.clear(input)
     await user.type(input, 'Jam night')
