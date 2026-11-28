@@ -1,11 +1,6 @@
 import { useState } from 'react'
 import { Capacitor, registerPlugin } from '@capacitor/core'
-
-type VideoDetails = { key: string; href: string; title: string; composer: string }
-export type Video = VideoDetails & (
-  | { platform: 'youtube'; id: string }
-  | { platform: 'instagram' }
-)
+import type { Video } from '../lib/videos'
 
 const YouTubePlayer = registerPlugin<{ open(options: { videoId: string; title: string }): Promise<void> }>('YouTubePlayer')
 

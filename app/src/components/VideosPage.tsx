@@ -2,10 +2,10 @@ import { useEffect, useMemo, useState } from 'react'
 import { useUrlString } from '../hooks/useUrlState'
 import { supabase } from '../supabase'
 import type { Composer, Piece } from '../supabase'
-import { detectLinkType, safeUrl } from '../lib/links'
-import { youtubeId } from '../lib/youtube'
+import { videosForPiece } from '../lib/videos'
+import { safeUrl } from '../lib/links'
 import { VideoFeed } from './VideoFeed'
-import type { Video } from './VideoFeed'
+import type { Video } from '../lib/videos'
 
 type SortableVideo = Video & { addedAt: number | null; lastPractised: number | null }
 
@@ -57,16 +57,13 @@ export function VideosPage({ defaultRandom = false }: { defaultRandom?: boolean 
           .map((id) => names.get(id))
           .filter(Boolean)
           .join(', ')
-        for (const [index, link] of (piece.links ?? []).entries()) {
-          const href = safeUrl(link.url)
-          if (!href) continue
-          const video = {
-            key: `${piece.id}:${index}:${href}`, href, title: piece.title, composer: composerNames,
-            addedAt: timestamp(link.added_at), lastPractised: timestamp(piece.last_practiced),
-          }
-          const id = youtubeId(href)
-          if (id) out.push({ ...video, platform: 'youtube', id })
-          else if (detectLinkType(href) === 'instagram') out.push({ ...video, platform: 'instagram' })
+        for (const video of videosForPiece(piece, composerNames)) {
+          const link = (piece.links ?? []).find((item) => safeUrl(item.url) === video.href)
+          out.push({
+            ...video,
+            addedAt: timestamp(link?.added_at),
+            lastPractised: timestamp(piece.last_practiced),
+          })
         }
       }
       setVideos(out)

@@ -1,12 +1,11 @@
 import type { Library } from '../hooks/useLibrary'
-import { detectLinkType, safeUrl } from '../lib/links'
-import { youtubeId } from '../lib/youtube'
+import { videosForPiece } from '../lib/videos'
 import type { Piece } from '../supabase'
 import { AddForms } from './AddForms'
 import { CompactPiece } from './CompactPiece'
 import { ComposerHeading } from './ComposerHeading'
 import { VideoFeed } from './VideoFeed'
-import type { Video } from './VideoFeed'
+import type { Video } from '../lib/videos'
 import { SetlistPickerData } from './SetlistPickerData'
 
 export function ComposersPage({ lib }: { lib: Library }) {
@@ -64,12 +63,5 @@ function ComposersContent({ lib }: { lib: Library }) {
 }
 
 function composerVideos(pieces: Piece[], composer: string): Video[] {
-  return pieces.flatMap((piece) => (piece.links ?? []).flatMap<Video>((link, index) => {
-    const href = safeUrl(link.url)
-    if (!href) return []
-    const details = { key: `${piece.id}:${index}:${href}`, href, title: piece.title, composer }
-    const id = youtubeId(href)
-    if (id) return [{ ...details, platform: 'youtube' as const, id }]
-    return detectLinkType(href) === 'instagram' ? [{ ...details, platform: 'instagram' as const }] : []
-  }))
+  return pieces.flatMap((piece) => videosForPiece(piece, composer))
 }

@@ -588,14 +588,42 @@ describe('setlists page', () => {
   it('tells the player when a tune has no score attached', async () => {
     mocks.setlists = [{ id: 's1', name: 'Gig', position: 0, archived_at: null }]
     mocks.members = [{ id: 'e1', setlist_id: 's1', piece_id: 'p3', position: 0, placeholder: null, comment: null }]
-    const noScore = { ...lib, pieces: [{ ...piece, id: 'p3', title: 'Unfinished Sketch', scores: [], pdf_path: null, pdf_pages: null }] }
+    const noScore = { ...lib, pieces: [{ ...piece, id: 'p3', title: 'Unfinished Sketch', scores: [], pdf_path: null, pdf_pages: null, links: [] }] }
     const user = userEvent.setup()
     render(<SetlistsPage lib={noScore} />)
     await screen.findByRole('heading', { name: 'Gig' })
     await user.click(await screen.findByRole('button', { name: 'Play' }))
     const player = await screen.findByRole('dialog', { name: 'Live mode: Gig' })
-    expect(await within(player).findByText('No score attached to this tune. Attach a PDF in the library to see it on stage.')).toBeTruthy()
+    expect(await within(player).findByText('No score or video attached to this tune.')).toBeTruthy()
     expect(mocks.pdfUrl).not.toHaveBeenCalled()
+  })
+
+  it('shows linked videos in the player when a tune has no score', async () => {
+    mocks.setlists = [{ id: 's1', name: 'Gig', position: 0, archived_at: null }]
+    mocks.members = [{ id: 'e1', setlist_id: 's1', piece_id: 'p3', position: 0, placeholder: null, comment: null }]
+    const videoPiece = {
+      ...piece,
+      id: 'p3',
+      title: 'Unfinished Sketch',
+      scores: [],
+      pdf_path: null,
+      pdf_pages: null,
+      links: [
+        { type: 'youtube' as const, url: 'https://youtu.be/abcdefghi' },
+        { type: 'instagram' as const, url: 'https://www.instagram.com/p/Df6TGFpP_mG/' },
+      ],
+    }
+    const user = userEvent.setup()
+    render(<SetlistsPage lib={{ ...lib, pieces: [videoPiece] }} />)
+    await screen.findByRole('heading', { name: 'Gig' })
+    await user.click(await screen.findByRole('button', { name: 'Play' }))
+    const player = await screen.findByRole('dialog', { name: 'Live mode: Gig' })
+    expect(within(player).getByRole('button', { name: 'Play Unfinished Sketch' })).toBeTruthy()
+    expect(within(player).getByRole('link', { name: 'Watch Unfinished Sketch on Instagram' })).toBeTruthy()
+    expect(mocks.pdfUrl).not.toHaveBeenCalled()
+
+    await user.click(within(player).getByRole('button', { name: 'Play Unfinished Sketch' }))
+    expect(within(player).getByTitle('Unfinished Sketch').getAttribute('src')).toContain('youtube-nocookie.com/embed/abcdefghi')
   })
 
   it('plays a setlist in live mode and steps through the scores', async () => {

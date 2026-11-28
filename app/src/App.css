@@ -770,6 +770,10 @@ button.tag:hover, button.tag.on { border-color: var(--accent-strong); background
 .player-jump select { max-width: 200px; }
 .player-body { display: flex; flex: 1; min-height: 0; flex-direction: column; }
 .player-main { display: flex; flex: 1; min-width: 0; min-height: 0; flex-direction: column; }
+.player-videos { flex: 1; min-height: 0; overflow: auto; padding: 24px 16px; }
+.player-videos-heading { max-width: 680px; margin: 0 auto 24px; text-align: center; }
+.player-videos-heading h3 { margin: 0 0 4px; font-size: 22px; }
+.player-videos-heading p { margin: 0; color: var(--muted); }
 .player-body.notes-top { flex-direction: column; }
 .player-body.notes-left, .player-body.notes-right { flex-direction: row; }
 .player-side { display: flex; flex-direction: column; gap: 8px; overflow: auto; padding: 16px; background: var(--subtle); }

@@ -3,7 +3,9 @@ import { createPortal } from 'react-dom'
 import type { Piece, PieceScore } from '../supabase'
 import { Markdown } from '../lib/markdown'
 import { scoreLabel } from '../lib/scores'
+import { videosForPiece } from '../lib/videos'
 import { PdfViewer } from './PdfViewer'
+import { VideoFeed } from './VideoFeed'
 import { ChevronLeftIcon, ChevronRightIcon, CloseIcon, PauseIcon } from './icons'
 
 export type PlayerEntry = {
@@ -63,6 +65,7 @@ export function SetlistPlayer({ name, entries, pdfUrl, onClose, onPages }: {
   const current = entries[index] ?? null
   const piece = current?.piece ?? null
   const scores = piece?.scores ?? []
+  const videos = piece ? videosForPiece(piece, current?.composers ?? '') : []
   const score = scores.find((item) => item.id === chosenScoreId)
     ?? scores.find((item) => item.id === current?.scoreId)
     ?? scores[0] ?? null
@@ -154,11 +157,21 @@ export function SetlistPlayer({ name, entries, pdfUrl, onClose, onPages }: {
           {error ? (
             <p className="player-message" role="alert">{error}</p>
           ) : piece && !score ? (
-            <div className="player-cue">
-              <span className="setlist-marker" aria-hidden="true">{PauseIcon}</span>
-              <h3>{current.title}</h3>
-              <p>No score attached to this tune. Attach a PDF in the library to see it on stage.</p>
-            </div>
+            videos.length > 0 ? (
+              <div className="player-videos">
+                <div className="player-videos-heading">
+                  <h3>{current.title}</h3>
+                  <p>No score attached. Choose a linked video instead.</p>
+                </div>
+                <VideoFeed videos={videos} />
+              </div>
+            ) : (
+              <div className="player-cue">
+                <span className="setlist-marker" aria-hidden="true">{PauseIcon}</span>
+                <h3>{current.title}</h3>
+                <p>No score or video attached to this tune.</p>
+              </div>
+            )
           ) : piece && score ? (
             url ? <PdfViewer key={url} url={url} onLoad={(pages) => onPages?.(piece, score, pages)} />
               : <p className="player-message" role="status">Opening score…</p>
