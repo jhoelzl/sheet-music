@@ -12,7 +12,10 @@ const mocks = vi.hoisted(() => ({
   theme: 'system' as 'system' | 'light' | 'dark',
 }))
 
-vi.mock('@capacitor/core', () => ({ Capacitor: { getPlatform: mocks.getPlatform } }))
+vi.mock('@capacitor/core', () => ({
+  Capacitor: { getPlatform: mocks.getPlatform },
+  registerPlugin: () => ({ open: vi.fn() }),
+}))
 vi.mock('./supabase', () => ({
   supabase: { auth: { getSession: mocks.getSession, onAuthStateChange: mocks.onAuthStateChange, signOut: mocks.signOut } },
 }))
