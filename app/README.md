@@ -68,6 +68,7 @@ In the library, use **+ Setlist** on a piece and search for active setlists
 to add it to. Already-added setlists appear as chips, and new entries are appended.
 Setlists and memberships load once when the library opens and refresh when
 you return to it. Archived setlists must be restored before they can be edited.
+When playing a setlist, linked videos are shown when a tune has no score attached.
 
 PDFs and existing image scores open in a full-screen viewer over the library.
 Pages and images fit the available width and can be scrolled; use **Library**
