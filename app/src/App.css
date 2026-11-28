@@ -235,10 +235,8 @@ button.tag:hover, button.tag.on { border-color: var(--accent-strong); background
 .page-count { padding: 2px 9px; font-size: 12px; font-weight: 500; color: var(--muted); background: var(--hover); border-radius: 99px; white-space: nowrap; }
 
 .piece-actions { display: flex; align-items: center; gap: 2px; flex-shrink: 0; }
-.setlist-add-trigger { height: 32px; padding: 0 10px; font-size: 12px; white-space: nowrap; }
 .piece-setlists { display: grid; justify-items: start; gap: 6px; min-width: 0; }
-.piece-setlists-picker { display: grid; gap: 6px; min-width: 0; max-width: 100%; color: var(--muted); font-size: 12px; }
-.piece-setlists-picker .composer-results { position: static; width: auto; max-width: 100%; margin-top: 4px; box-shadow: none; }
+.piece-setlists-status { color: var(--muted); font-size: 12px; }
 .setlist-picker-error { color: var(--danger-text); }
 .piece-actions .icon-btn { margin: 0; }
 .icon-btn.small { width: 22px; height: 22px; margin: 0; font-size: 11px; }
@@ -449,6 +447,7 @@ button.tag:hover, button.tag.on { border-color: var(--accent-strong); background
 .mini-title { display: grid; gap: 2px; min-width: 0; }
 .mini-composer { color: var(--muted); font-size: 12px; }
 .mini-meta { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; font-size: 12px; color: var(--muted); }
+.mini-setlists { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; color: var(--muted); font-size: 12px; }
 .mini-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
 
 /* Board */

@@ -152,6 +152,10 @@ describe('focused library', () => {
                     ? mocks.lessons
                   : table === 'sm_lesson_groups'
                     ? mocks.lessonGroups
+                    : table === 'sm_setlists'
+                      ? [{ id: 'sl1', name: 'Concert' }]
+                      : table === 'sm_setlist_pieces'
+                        ? []
                 : []
         const result = { data, error: null }
         const promise = Promise.resolve(result)
@@ -679,11 +683,11 @@ describe('focused library', () => {
     const user = userEvent.setup()
     render(<TestLibrary />)
     await user.click(await screen.findByText('Romance', { selector: 'summary strong' }))
-    expect(screen.getByRole('button', { name: 'Add Romance to setlists' })).toBeTruthy()
+    expect(screen.getByRole('group', { name: 'Setlists for Romance' })).toBeTruthy()
     for (const view of ['grouped', 'grid', 'board', 'table']) {
       await user.selectOptions(screen.getByRole('combobox', { name: 'View' }), view)
       if (view === 'grouped') await user.click(screen.getByText('Romance', { selector: 'summary strong' }))
-      expect(screen.getByRole('button', { name: 'Add Romance to setlists' })).toBeTruthy()
+      expect(screen.getByRole('group', { name: 'Setlists for Romance' })).toBeTruthy()
     }
   })
 

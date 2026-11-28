@@ -23,11 +23,11 @@ export function MiniCard({ lib, p, board = false }: { lib: Library; p: Piece; bo
         {p.last_practiced && <span className="practiced-text">{practicedText(p.last_practiced)}</span>}
       </div>
       <TagList lib={lib} p={p} />
+      <div className="mini-setlists"><span>Setlists</span><AddToSetlists piece={p} /></div>
       <div className="mini-foot">
         <Rating label="Rating" glyph="★" value={p.rating} onChange={(n) => lib.update(p, { rating: n })} />
         {!board && <StatusPill lib={lib} p={p} />}
         <PracticeButton lib={lib} p={p} />
-        <AddToSetlists piece={p} />
       </div>
     </article>
   )

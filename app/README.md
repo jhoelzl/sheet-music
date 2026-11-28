@@ -64,8 +64,9 @@ On iOS, YouTube videos open in an in-app player. Its WebView uses the app's
 bundle ID as the HTTPS base URL so YouTube receives the required referrer.
 Browser playback continues to use the embedded player in the video feed.
 
-In the library, use **+ Setlist** on a piece and search for active setlists
-to add it to. Already-added setlists appear as chips, and new entries are appended.
+In the library, use the always-visible **Setlists** search field on a piece
+to add it to active setlists. Already-added setlists appear as chips, and new
+entries are appended.
 Setlists and memberships load once when the library opens and refresh when
 you return to it. Archived setlists must be restored before they can be edited.
 When playing a setlist, linked videos are shown when a tune has no score attached.
