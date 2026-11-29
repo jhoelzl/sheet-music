@@ -32,6 +32,7 @@ export function SetlistsPage({ lib }: { lib: LibraryData }) {
   const [name, setName] = useState('')
   const [newDate, setNewDate] = useState('')
   const [newTime, setNewTime] = useState('')
+  const [creating, setCreating] = useState(false)
   const [schedule, setSchedule] = useState<{ date: string; time: string } | null>(null)
   const [showActivity, setShowActivity] = useState(false)
   const [rename, setRename] = useState<string | null>(null)
@@ -159,6 +160,7 @@ export function SetlistsPage({ lib }: { lib: LibraryData }) {
       setName('')
       setNewDate('')
       setNewTime('')
+      setCreating(false)
       setRename(null)
       setSchedule(null)
       setOpenDetails(null)
@@ -505,20 +507,12 @@ export function SetlistsPage({ lib }: { lib: LibraryData }) {
       <div className="setlist-layout">
         <aside className="setlist-sidebar" aria-label="Your setlists">
           <div className="setlist-sidebar-header">
-            <h3>Setlists</h3>
-            {activeSetlists.length > 0 && <span className="count">{activeSetlists.length}</span>}
+            <h3>Setlists {activeSetlists.length > 0 && <span className="count">{activeSetlists.length}</span>}</h3>
+            <button type="button" className="link" aria-expanded={creating} aria-controls={creating ? 'new-setlist-form' : undefined}
+              disabled={loading || loadFailed || busy} onClick={() => setCreating((current) => !current)}>
+              {creating ? 'Close' : 'New setlist'}
+            </button>
           </div>
-          <form className="setlist-create" onSubmit={createSetlist}>
-            <div className="setlist-create-head">
-              <span className="setlist-create-title">New setlist</span>
-            </div>
-            <label>Setlist name<input aria-label="Setlist name" placeholder="Friday jam session" value={name} onChange={(event) => setName(event.target.value)} required /></label>
-            <div className="setlist-create-schedule">
-              <label>Date (optional)<input type="date" aria-label="New setlist date" value={newDate} disabled={busy} onChange={(event) => { setNewDate(event.target.value); if (!event.target.value) setNewTime('') }} /></label>
-              <label>Time (optional)<input type="time" aria-label="New setlist time" value={newTime} disabled={busy || !newDate} onChange={(event) => setNewTime(event.target.value)} /></label>
-            </div>
-            <button type="submit" className="btn primary setlist-create-submit" disabled={busy || loading}>Create setlist</button>
-          </form>
           {loading && <p className="muted">Loading setlists…</p>}
           {!loading && !setlists.length && <p className="muted">Create a setlist to start choosing tunes.</p>}
           <div className="setlist-tabs">
@@ -531,6 +525,16 @@ export function SetlistsPage({ lib }: { lib: LibraryData }) {
                 onClick={() => setShowArchived((current) => !current)}>{ArchiveIcon} Archived ({archivedSetlists.length})</button>
               {showArchived && <div className="setlist-tabs">{archivedSetlists.map((setlist, index) => setlistRow(setlist, index, false))}</div>}
             </div>
+          )}
+          {creating && (
+            <form id="new-setlist-form" className="setlist-create" onSubmit={createSetlist}>
+              <label>Setlist name<input aria-label="Setlist name" placeholder="Friday jam session" value={name} onChange={(event) => setName(event.target.value)} required autoFocus /></label>
+              <div className="setlist-create-schedule">
+                <label>Date (optional)<input type="date" aria-label="New setlist date" value={newDate} disabled={busy} onChange={(event) => { setNewDate(event.target.value); if (!event.target.value) setNewTime('') }} /></label>
+                <label>Time (optional)<input type="time" aria-label="New setlist time" value={newTime} disabled={busy || !newDate} onChange={(event) => setNewTime(event.target.value)} /></label>
+              </div>
+              <button type="submit" className="btn primary setlist-create-submit" disabled={busy || loading}>Create setlist</button>
+            </form>
           )}
         </aside>
         <section className="setlist-editor" aria-label="Setlist contents">
