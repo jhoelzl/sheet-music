@@ -682,10 +682,8 @@ button.tag:hover, button.tag.on { border-color: var(--accent-strong); background
 .setlist-sidebar, .setlist-editor { min-width: 0; padding: 20px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); }
 .setlist-sidebar-header { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 16px; padding-bottom: 12px; border-bottom: 1px solid var(--line); }
 .setlist-sidebar-header h3 { margin: 0; font-size: 16px; font-weight: 700; letter-spacing: -.01em; }
-.setlist-sidebar-header .count { color: var(--muted); font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums; }
-.setlist-create { display: grid; gap: 10px; margin-bottom: 20px; padding-bottom: 20px; border-bottom: 1px solid var(--line); }
-.setlist-create-head { display: flex; align-items: center; justify-content: space-between; }
-.setlist-create-title { font-size: 14px; font-weight: 700; color: var(--text); }
+.setlist-sidebar-header .count { margin-left: 4px; color: var(--muted); font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.setlist-create { display: grid; gap: 10px; margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--line); }
 .setlist-create label { min-width: 0; font-size: 12px; }
 .setlist-create input { margin-top: 4px; }
 .setlist-create-schedule { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
@@ -836,7 +834,6 @@ button.tag:hover, button.tag.on { border-color: var(--accent-strong); background
 @media (max-width: 720px) {
   .setlist-layout { grid-template-columns: 1fr; }
   .setlist-sidebar { display: grid; gap: 12px; }
-  .setlist-create { margin: 0; }
   .setlist-create-schedule { grid-template-columns: 1fr; }
   .setlist-heading-actions { justify-content: flex-start; }
   .setlist-row-extras { padding-left: 0; }

@@ -192,9 +192,12 @@ describe('setlists page', () => {
   it('creates a named setlist and adds a tune to it', async () => {
     const user = userEvent.setup()
     render(<SetlistsPage lib={lib} />)
+    await waitFor(() => expect((screen.getByRole('button', { name: 'New setlist' }) as HTMLButtonElement).disabled).toBe(false))
+    await user.click(screen.getByRole('button', { name: 'New setlist' }))
     await user.type(screen.getByRole('textbox', { name: 'Setlist name' }), 'Friday gig')
     await user.click(screen.getByRole('button', { name: 'Create setlist' }))
     await screen.findByRole('heading', { name: 'Friday gig' })
+    expect(screen.queryByRole('textbox', { name: 'Setlist name' })).toBeNull()
     expect(mocks.setlists[0]).toMatchObject({ event_date: null, event_time: null })
     await tuneSearch()
     await addTune(user, 'Moanin’', 'Friday gig')
@@ -208,6 +211,8 @@ describe('setlists page', () => {
   it('creates, edits, clears and reloads an optional date and time', async () => {
     const user = userEvent.setup()
     const rendered = render(<SetlistsPage lib={lib} />)
+    await waitFor(() => expect((screen.getByRole('button', { name: 'New setlist' }) as HTMLButtonElement).disabled).toBe(false))
+    await user.click(screen.getByRole('button', { name: 'New setlist' }))
     await user.type(screen.getByRole('textbox', { name: 'Setlist name' }), 'Friday gig')
     expect((screen.getByLabelText('New setlist time') as HTMLInputElement).disabled).toBe(true)
     fireEvent.change(screen.getByLabelText('New setlist date'), { target: { value: '2026-12-10' } })
@@ -232,6 +237,25 @@ describe('setlists page', () => {
     await user.click(screen.getByRole('button', { name: 'Save date' }))
     await waitFor(() => expect(mocks.setlists[0]).toMatchObject({ event_date: null, event_time: null }))
     expect(screen.getByText('No date scheduled')).toBeTruthy()
+  })
+
+  it('shows existing setlists before the optional creation form', async () => {
+    mocks.setlists = [{ id: 's1', name: 'Friday', position: 0, archived_at: null }]
+    const user = userEvent.setup()
+    render(<SetlistsPage lib={lib} />)
+    const existing = await screen.findByRole('button', { name: 'Friday' })
+    const newSetlist = screen.getByRole('button', { name: 'New setlist' })
+    expect(newSetlist.getAttribute('aria-expanded')).toBe('false')
+    expect(screen.queryByRole('textbox', { name: 'Setlist name' })).toBeNull()
+
+    await user.click(newSetlist)
+    const input = screen.getByRole('textbox', { name: 'Setlist name' })
+    expect(existing.compareDocumentPosition(input) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    await user.type(input, 'Saturday')
+    await user.click(screen.getByRole('button', { name: 'Close' }))
+    expect(screen.queryByRole('textbox', { name: 'Setlist name' })).toBeNull()
+    await user.click(screen.getByRole('button', { name: 'New setlist' }))
+    expect((screen.getByRole('textbox', { name: 'Setlist name' }) as HTMLInputElement).value).toBe('Saturday')
   })
 
   it('keeps schedule edits available when saving fails', async () => {
