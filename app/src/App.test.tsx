@@ -25,6 +25,7 @@ vi.mock('./components/VideosPage', () => ({ VideosPage: () => <div>Videos conten
 vi.mock('./components/LessonsPage', () => ({ LessonsPage: ({ onDirtyChange }: { onDirtyChange: (dirty: boolean) => void }) => (
   <div>Lessons content<button type="button" onClick={() => onDirtyChange(true)}>Edit lesson draft</button></div>
 ) }))
+vi.mock('./components/MaterialsPage', () => ({ MaterialsPage: () => <div>Materials content</div> }))
 vi.mock('./components/Login', () => ({ Login: () => <div>Login content</div> }))
 vi.mock('./components/Toasts', () => ({ Toasts: () => null }))
 vi.mock('./components/PdfPreview', () => ({ PdfPreview: () => null }))
@@ -65,6 +66,9 @@ describe('app navigation', () => {
     await user.click(within(navigation).getByRole('button', { name: 'Lessons' }))
     expect(screen.getByText('Lessons content')).toBeTruthy()
     expect(within(navigation).getByRole('button', { name: 'Lessons' }).getAttribute('aria-current')).toBe('page')
+    await user.click(within(navigation).getByRole('button', { name: 'Materials' }))
+    expect(screen.getByText('Materials content')).toBeTruthy()
+    expect(within(navigation).getByRole('button', { name: 'Materials' }).getAttribute('aria-current')).toBe('page')
     await user.click(within(navigation).getByRole('button', { name: 'Settings' }))
     expect(screen.getByRole('heading', { name: 'Settings' })).toBeTruthy()
     expect(within(navigation).getByRole('button', { name: 'Settings' }).getAttribute('aria-current')).toBe('page')
