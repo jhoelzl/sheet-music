@@ -604,6 +604,13 @@ button.tag:hover, button.tag.on { border-color: var(--accent-strong); background
 .material-lessons { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; padding: 0 8px 8px; color: var(--muted); font-size: 12px; }
 .material-lessons ul { display: flex; flex-wrap: wrap; gap: 4px 12px; padding: 0; margin: 0; list-style: none; }
 .material-lessons li { overflow-wrap: anywhere; }
+.materials-page .teaching-materials-content { padding-top: 18px; }
+.materials-toolbar { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px; margin-bottom: 16px; }
+.materials-toolbar label { min-width: 180px; }
+.materials-toolbar .grow { flex: 1; min-width: 200px; }
+.material-groups { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 6px 8px 8px; }
+.material-groups-label { color: var(--muted); font-size: 12px; }
+.material-groups .filter-pill { height: 26px; padding: 0 10px; font-size: 12px; }
 @media (max-width: 640px) {
   .lessons-layout { grid-template-columns: 1fr; }
   .lesson-groups-toolbar { align-items: flex-end; }

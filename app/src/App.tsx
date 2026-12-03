@@ -8,6 +8,7 @@ import { ComposersPage } from './components/ComposersPage'
 import { VideosPage } from './components/VideosPage'
 import { SetlistsPage } from './components/SetlistsPage'
 import { LessonsPage } from './components/LessonsPage'
+import { MaterialsPage } from './components/MaterialsPage'
 import { SettingsPage } from './components/SettingsPage'
 import { Login } from './components/Login'
 import { PdfPreview } from './components/PdfPreview'
@@ -24,10 +25,11 @@ const composersIcon = strokeIcon('M20 21a8 8 0 0 0-16 0M12 12a4 4 0 1 0 0-8 4 4 
 const videosIcon = strokeIcon('M4 5h16v14H4zM10 9l5 3-5 3z')
 const setlistsIcon = strokeIcon('M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01')
 const lessonsIcon = strokeIcon('M5 4h14v16H5zM8 8h8M8 12h8M8 16h5')
+const materialsIcon = strokeIcon('M4 5a2 2 0 0 1 2-2h7l5 5v11a1 1 0 0 1-1 1H6a2 2 0 0 1-2-2zM13 3v5h5M9 13h6M9 17h4')
 const settingsIcon = strokeIcon('M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM12 2v2m0 16v2M2 12h2m16 0h2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M19.07 4.93l-1.42 1.42M6.35 17.65l-1.42 1.42')
 
-type Page = 'library' | 'composers' | 'videos' | 'setlists' | 'lessons' | 'settings'
-const PAGES: Page[] = ['library', 'composers', 'videos', 'setlists', 'lessons', 'settings']
+type Page = 'library' | 'composers' | 'videos' | 'setlists' | 'lessons' | 'materials' | 'settings'
+const PAGES: Page[] = ['library', 'composers', 'videos', 'setlists', 'lessons', 'materials', 'settings']
 const pageFromUrl = (): Page => PAGES.find((item) => item === new URLSearchParams(window.location.search).get('page')) ?? 'library'
 type AuthState = { status: 'loading' } | { status: 'error' } | { status: 'ready'; session: Session | null }
 
@@ -45,7 +47,7 @@ function AuthenticatedContent({ page, isIOS, onLessonDirty, userId, settingsStat
       <Toasts lib={lib} />
       <PdfPreview lib={lib} />
       {settingsState.status === 'error' && page !== 'settings' && <div className="error" role="alert">Could not load your settings. Default preferences are in use. Open Settings to retry.</div>}
-      {page === 'composers' ? <ComposersPage lib={lib} /> : page === 'videos' ? <VideosPage defaultRandom={settingsState.settings.video_order === 'random'} /> : page === 'setlists' ? <SetlistsPage lib={lib} /> : page === 'lessons' ? <LessonsPage lib={lib} onDirtyChange={onLessonDirty} /> : page === 'settings' ? <SettingsPage lib={lib} settings={settingsState.settings} loadError={settingsState.status === 'error' ? settingsState.message : null} onRetry={retrySettings} onSave={save} /> : <Library lib={lib} isIOS={isIOS} />}
+      {page === 'composers' ? <ComposersPage lib={lib} /> : page === 'videos' ? <VideosPage defaultRandom={settingsState.settings.video_order === 'random'} /> : page === 'setlists' ? <SetlistsPage lib={lib} /> : page === 'lessons' ? <LessonsPage lib={lib} onDirtyChange={onLessonDirty} /> : page === 'materials' ? <MaterialsPage lib={lib} /> : page === 'settings' ? <SettingsPage lib={lib} settings={settingsState.settings} loadError={settingsState.status === 'error' ? settingsState.message : null} onRetry={retrySettings} onSave={save} /> : <Library lib={lib} isIOS={isIOS} />}
     </>
   )
 }
@@ -159,6 +161,9 @@ export default function App() {
       </button>
       <button type="button" className={page === 'lessons' ? 'on' : ''} aria-current={page === 'lessons' ? 'page' : undefined} onClick={() => navigate('lessons')}>
         {isIOS && <span className="page-nav-icon">{lessonsIcon}</span>}Lessons
+      </button>
+      <button type="button" className={page === 'materials' ? 'on' : ''} aria-current={page === 'materials' ? 'page' : undefined} onClick={() => navigate('materials')}>
+        {isIOS && <span className="page-nav-icon">{materialsIcon}</span>}Materials
       </button>
       <button type="button" className={page === 'settings' ? 'on' : ''} aria-current={page === 'settings' ? 'page' : undefined} onClick={() => navigate('settings')}>
         {isIOS && <span className="page-nav-icon">{settingsIcon}</span>}Settings

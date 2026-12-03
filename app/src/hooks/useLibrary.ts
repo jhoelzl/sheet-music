@@ -615,6 +615,9 @@ export function useLibrary(defaults: UserSettings = DEFAULT_USER_SETTINGS, userI
   const openMaterialPdf = (material: TeachingMaterial, selection?: TeachingMaterial[]) => {
     setBrowseScores(null)
     setBrowseMaterials(selection ?? null)
+    // Recently used documents: record the open time; failure must not block viewing.
+    void supabase.from('sm_teaching_materials').update({ last_opened_at: new Date().toISOString() }).eq('id', material.id)
+      .then(() => undefined, () => undefined)
     return openBrowseMaterialPdf(material)
   }
 

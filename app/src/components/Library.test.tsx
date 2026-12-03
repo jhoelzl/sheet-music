@@ -806,7 +806,7 @@ describe('focused library', () => {
     await user.click(within(navigation).getByRole('button', { name: 'Next →' }))
     expect(await within(dialog).findByText('PDF content: https://example.test/chords.pdf')).toBeTruthy()
     expect(within(dialog).queryByText('Score tags')).toBeNull()
-    expect(mocks.update).not.toHaveBeenCalled()
+    expect(mocks.update).not.toHaveBeenCalledWith('sm_piece_scores', expect.anything(), expect.anything(), expect.anything())
     await user.click(within(dialog).getByRole('button', { name: '← Close' }))
     expect(screen.queryByRole('dialog')).toBeNull()
   })

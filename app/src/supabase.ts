@@ -65,4 +65,6 @@ export type PracticeLog = { id: string; piece_id: string; practiced_on: string }
 
 export type LessonGroup = { id: string; teacher_name: string; instrument: Instrument }
 export type Lesson = { id: string; lesson_date: string; title: string; notes: string; group_id: string | null }
-export type TeachingMaterial = { id: string; title: string; pdf_path: string; tags: string[] }
+export type TeachingMaterial = { id: string; title: string; pdf_path: string; tags: string[]; last_opened_at?: string | null }
+/** Associates a teaching material with a lesson group, so it is shared with that group. */
+export type MaterialGroup = { material_id: string; group_id: string }

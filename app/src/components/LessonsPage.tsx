@@ -4,8 +4,6 @@ import type { Library } from '../hooks/useLibrary'
 import { useUrlOptional, useUrlString } from '../hooks/useUrlState'
 import { todayISO } from '../lib/dates'
 import { confirmDelete } from '../lib/confirmDelete'
-import { saveUploadRecord, UploadCleanupError, uploadDocument, uploadStep } from '../lib/documentUpload'
-import type { UploadStage } from '../lib/documentUpload'
 import { Markdown } from '../lib/markdown'
 import { supabase } from '../supabase'
 import type { Instrument, Lesson, LessonGroup, TeachingMaterial } from '../supabase'
@@ -13,16 +11,12 @@ import { SetlistTunePicker } from './SetlistTunePicker'
 import { pieceSecondaryText } from '../lib/pieces'
 import { SetlistTuneDetails } from './SetlistTuneDetails'
 import { SearchPicker } from './SearchPicker'
-import { TagInput } from './TagInput'
 import { ActivityCalendar } from './ActivityCalendar'
 import { DeleteButton } from './DeleteButton'
-import { DocumentInput } from './DocumentInput'
-import { UploadStatus } from './UploadStatus'
-import { EditIcon } from './icons'
 
 type LessonPiece = { lesson_id: string; piece_id: string }
 type LessonMaterial = { lesson_id: string; material_id: string }
-type LibraryData = Pick<Library, 'pieces' | 'hiddenIds' | 'composerNamesOf' | 'openPdf' | 'openMaterialPdf' | 'cleanupFiles'>
+type LibraryData = Pick<Library, 'pieces' | 'hiddenIds' | 'composerNamesOf' | 'openPdf' | 'openMaterialPdf'>
 
 export function LessonsPage({ lib, onDirtyChange }: { lib: LibraryData; onDirtyChange: (dirty: boolean) => void }) {
   const [lessons, setLessons] = useState<Lesson[]>([])
@@ -43,41 +37,18 @@ export function LessonsPage({ lib, onDirtyChange }: { lib: LibraryData; onDirtyC
   const [openPieceId, setOpenPieceId] = useState<string | null>(null)
   const [newDate, setNewDate] = useState(todayISO)
   const [newTitle, setNewTitle] = useState('')
-  const [showMaterialForm, setShowMaterialForm] = useState(false)
-  const [materialTitle, setMaterialTitle] = useState('')
-  const [materialDraft, setMaterialDraft] = useState<{ id: string; title: string } | null>(null)
-  const [materialError, setMaterialError] = useState('')
-  const [newMaterialTags, setNewMaterialTags] = useState<string[]>([])
-  const [materialTagFilter, setMaterialTagFilter] = useUrlOptional('materialTag')
-  const [materialsExpanded, setMaterialsExpanded] = useUrlOptional('materials')
-  const [file, setFile] = useState<File | null>(null)
-  const [fileKey, setFileKey] = useState(0)
-  const [processingPhotos, setProcessingPhotos] = useState(false)
-  const [uploadingMaterial, setUploadingMaterial] = useState(false)
-  const [materialUploadStage, setMaterialUploadStage] = useState<UploadStage | null>(null)
-  const [materialAttemptId, setMaterialAttemptId] = useState<string | null>(null)
-  const [uploadError, setUploadError] = useState('')
-  const [uploadedMaterialId, setUploadedMaterialId] = useState<string | null>(null)
   const [loading, setLoading] = useState(true)
   const [showActivity, setShowActivity] = useState(false)
   const [loadFailed, setLoadFailed] = useState(false)
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
   const busyRef = useRef(false)
-  const uncertainMaterialUploads = useRef(new Set<string>())
   const selected = lessons.find((lesson) => lesson.id === selectedId)
   const dirty = Boolean(draft && selected && (draft.title !== selected.title || draft.lesson_date !== selected.lesson_date || draft.notes !== selected.notes || draft.group_id !== selected.group_id))
   const savedGroup = groups.find((group) => group.id === groupDraft?.id)
   const groupDirty = Boolean(groupDraft && savedGroup && (groupDraft.teacher_name !== savedGroup.teacher_name || groupDraft.instrument !== savedGroup.instrument))
-  const savedMaterial = materials.find((material) => material.id === materialDraft?.id)
-  const materialDirty = Boolean(materialDraft && savedMaterial && materialDraft.title !== savedMaterial.title)
-  const materialBusy = uploadingMaterial || processingPhotos
-  const showMaterials = materialsExpanded === 'open' || materialBusy
 
-  useEffect(() => { onDirtyChange(dirty || groupDirty || materialDirty) }, [dirty, groupDirty, materialDirty, onDirtyChange])
-  useEffect(() => {
-    if (materialBusy && materialsExpanded !== 'open') setMaterialsExpanded('open')
-  }, [materialBusy, materialsExpanded, setMaterialsExpanded])
+  useEffect(() => { onDirtyChange(dirty || groupDirty) }, [dirty, groupDirty, onDirtyChange])
 
   useEffect(() => {
     let active = true
@@ -221,7 +192,7 @@ export function LessonsPage({ lib, onDirtyChange }: { lib: LibraryData; onDirtyC
       setError('Move or delete this group’s lessons before deleting the group.')
       return
     }
-    if (!confirmDelete(`the lesson group for "${groupDraft.teacher_name}"`)) return
+    if (!confirmDelete(`the lesson group for "${groupDraft.teacher_name}"`, 'Its materials stay saved and are shared with every group again.')) return
     void perform(async () => {
       const { error: failure } = await supabase.from('sm_lesson_groups').delete().eq('id', groupDraft.id)
       if (failure) throw failure
@@ -312,94 +283,6 @@ export function LessonsPage({ lib, onDirtyChange }: { lib: LibraryData; onDirtyC
     })
   }
 
-  const uploadMaterial = (event: FormEvent) => {
-    event.preventDefault()
-    if (processingPhotos || !file || !materialTitle.trim()) return
-    if (file.type !== 'application/pdf' && !file.name.toLowerCase().endsWith('.pdf')) {
-      setUploadedMaterialId(null)
-      setUploadError('Choose a PDF file.')
-      return
-    }
-    void perform(async () => {
-      const id = materialAttemptId ?? crypto.randomUUID()
-      setMaterialAttemptId(id)
-      setUploadingMaterial(true)
-      setUploadError('')
-      setUploadedMaterialId(null)
-      try {
-        const path = await uploadDocument(file, id, 'materials', setMaterialUploadStage)
-        setMaterialUploadStage({ phase: 'save', message: 'Saving teaching material…' })
-        let material = await saveUploadRecord(supabase.from('sm_teaching_materials')
-          .upsert({ id, title: materialTitle.trim(), pdf_path: path, tags: newMaterialTags }, { onConflict: 'id', ignoreDuplicates: true })
-          .select('id, title, pdf_path, tags').maybeSingle(), path, id, uncertainMaterialUploads.current, 'Saving the teaching material') as TeachingMaterial | null
-        if (!material) {
-          const existing = await uploadStep(supabase.from('sm_teaching_materials')
-            .select('id, title, pdf_path, tags').eq('id', id).single(), 'Checking the saved material')
-          if (existing.error) throw existing.error
-          material = existing.data as TeachingMaterial | null
-        }
-        if (!material) throw new Error('Could not confirm the saved material. Please retry.')
-        uncertainMaterialUploads.current.delete(id)
-        setMaterials((current) => [...current.filter((item) => item.id !== material.id), material].sort((a, b) => a.title.localeCompare(b.title)))
-        setMaterialTitle('')
-        setNewMaterialTags([])
-        setFile(null)
-        setFileKey((current) => current + 1)
-        setUploadedMaterialId(material.id)
-        setMaterialAttemptId(null)
-        setShowMaterialForm(false)
-      } catch (reason) {
-        if (reason instanceof UploadCleanupError) setMaterialAttemptId(crypto.randomUUID())
-        throw reason
-      } finally {
-        setUploadingMaterial(false)
-      }
-    }, setUploadError)
-  }
-
-  const cancelMaterialUpload = () => {
-    if ((materialTitle.trim() || newMaterialTags.length || file) && !window.confirm('Discard this new teaching material?')) return
-    setMaterialTitle(''); setNewMaterialTags([]); setFile(null); setFileKey((current) => current + 1)
-    setUploadError(''); setShowMaterialForm(false)
-  }
-
-  const saveMaterialTags = (material: TeachingMaterial, tags: string[]) => {
-    void perform(async () => {
-      const { error: failure } = await supabase.from('sm_teaching_materials').update({ tags }).eq('id', material.id)
-      if (failure) throw failure
-      setMaterials((current) => current.map((item) => item.id === material.id ? { ...item, tags } : item))
-    })
-  }
-
-  const saveMaterialTitle = (event: FormEvent) => {
-    event.preventDefault()
-    if (!materialDraft || !savedMaterial) return
-    const title = materialDraft.title.trim()
-    if (!title) { setMaterialError('Enter a material title.'); return }
-    if (title === savedMaterial.title) { setMaterialDraft(null); setMaterialError(''); return }
-    setMaterialError('')
-    void perform(async () => {
-      const { data, error: failure } = await supabase.from('sm_teaching_materials')
-        .update({ title }).eq('id', materialDraft.id).select('id').single()
-      if (failure) throw failure
-      if (!data) throw new Error('Could not rename material.')
-      setMaterials((current) => current.map((item) => item.id === materialDraft.id ? { ...item, title } : item)
-        .sort((a, b) => a.title.localeCompare(b.title)))
-      setMaterialDraft(null)
-    }, setMaterialError)
-  }
-
-  const deleteMaterial = (material: TeachingMaterial) => {
-    if (!confirmDelete(`teaching material "${material.title}"`, 'Its PDF and links to all lessons will also be deleted.')) return
-    void perform(async () => {
-      const { error: failure } = await supabase.from('sm_teaching_materials').delete().eq('id', material.id)
-      if (failure) throw failure
-      setMaterials((current) => current.filter((item) => item.id !== material.id))
-      setLessonMaterials((current) => current.filter((item) => item.material_id !== material.id))
-      await lib.cleanupFiles([material.pdf_path])
-    })
-  }
-
   const selectedPieceIds = lessonPieces.filter((link) => link.lesson_id === selectedId).map((link) => link.piece_id)
   const selectedMaterialIds = lessonMaterials.filter((link) => link.lesson_id === selectedId).map((link) => link.material_id)
   const openPiece = selectedPieceIds.includes(openPieceId ?? '') ? lib.pieces.find((piece) => piece.id === openPieceId) : undefined
@@ -408,10 +291,6 @@ export function LessonsPage({ lib, onDirtyChange }: { lib: LibraryData; onDirtyC
   const today = todayISO()
   const pastLessons = visibleLessons.filter((lesson) => lesson.lesson_date <= today)
   const todayCount = pastLessons.filter((lesson) => lesson.lesson_date === today).length
-  const materialTags = [...new Set(materials.flatMap((material) => material.tags))].sort((a, b) => a.localeCompare(b))
-  const filterTags = materialTagFilter && !materialTags.includes(materialTagFilter) ? [...materialTags, materialTagFilter] : materialTags
-  const visibleMaterials = materialTagFilter ? materials.filter((material) => material.tags.includes(materialTagFilter)) : materials
-  const uploadedMaterial = materials.find((material) => material.id === uploadedMaterialId)
   return (
     <div className="lessons-page">
       <div className="library-intro"><div><h2>Lessons</h2><p>Keep lesson notes, tunes and teaching materials together.</p></div></div>
@@ -452,108 +331,6 @@ export function LessonsPage({ lib, onDirtyChange }: { lib: LibraryData; onDirtyC
               <ActivityCalendar kind="lesson" entries={pastLessons.map((lesson) => ({ id: lesson.id, date: lesson.lesson_date, title: lesson.title }))}
                 selectionDisabled={busy} onSelectEntry={(id) => { const lesson = lessons.find((item) => item.id === id); if (lesson) choose(lesson) }} />
             </div>}
-          </section>
-          <section className="teaching-materials" aria-label="Teaching materials">
-            <h3 className="teaching-materials-heading">
-              <button type="button" className="teaching-materials-toggle" aria-expanded={showMaterials} aria-controls="teaching-materials-content"
-                disabled={materialBusy} onClick={() => setMaterialsExpanded(showMaterials ? null : 'open')}>
-                <span>Teaching materials <span className="materials-count">{materials.length}</span></span>{' '}
-                <span className="teaching-materials-action">{showMaterials ? 'Hide' : 'Show'} <span aria-hidden="true">{showMaterials ? '↑' : '↓'}</span></span>
-              </button>
-            </h3>
-            <div id="teaching-materials-content" className="teaching-materials-content" hidden={!showMaterials}>
-              <div className="teaching-materials-intro">
-                <p className="muted">Upload PDFs once and reuse them across lessons.</p>
-                <button type="button" className="btn" disabled={!visibleMaterials.length || busy}
-                  onClick={() => void lib.openMaterialPdf(visibleMaterials[0], visibleMaterials)}>Browse materials</button>
-              </div>
-              {uploadedMaterial && <UploadStatus state="success" title="Upload complete" detail={`Uploaded “${uploadedMaterial.title}”.${materialTagFilter && !uploadedMaterial.tags.includes(materialTagFilter) ? ' Hidden by the current tag filter.' : ''}`}>
-                <button type="button" className="link" onClick={() => void lib.openMaterialPdf(uploadedMaterial, materials)}>Open material</button>
-              </UploadStatus>}
-              {showMaterialForm ? <form className="document-add material-add" onSubmit={uploadMaterial} aria-labelledby="material-add-heading">
-                <div className="document-add-heading">
-                  <span className="document-add-icon" aria-hidden="true">+</span>
-                  <div>
-                    <span className="document-add-kicker">New teaching material</span>
-                    <h4 id="material-add-heading">Add teaching material</h4>
-                    <p>Your saved materials will stay unchanged.</p>
-                  </div>
-                </div>
-                {uploadingMaterial && <UploadStatus key={materialUploadStage?.message} state="pending" stage={materialUploadStage} title="Uploading teaching material" />}
-                {uploadError && <UploadStatus state="error" stage={materialAttemptId ? materialUploadStage : null} title="Upload failed" detail={`${uploadError}${materialAttemptId ? `${/[.!?]$/.test(uploadError) ? '' : '.'} Your document is still selected; retry without scanning again.` : ''}`}>
-                  {materialAttemptId && <>
-                    <button type="submit" className="btn primary" disabled={busy}>Retry upload</button>
-                    <button type="button" className="link" disabled={busy} onClick={() => {
-                      if (!window.confirm('The previous request may still complete. Check the material list before starting over. Discard this upload?')) return
-                      setMaterialAttemptId(null); setUploadError('')
-                    }}>Start over</button>
-                  </>}
-                </UploadStatus>}
-                {file && (uploadingMaterial || materialAttemptId !== null) && <div className="document-add-file">
-                  <span>{uploadingMaterial ? 'Uploading document' : 'Selected document'}</span><strong>“{file.name}”</strong>
-                </div>}
-                {materialAttemptId !== null && <div className="material-add-title"><span>Material title</span><strong>{materialTitle}</strong></div>}
-                <div className="document-add-section" hidden={materialAttemptId !== null}>
-                  <span className="document-add-step">1 <span>Choose a document</span></span>
-                  <DocumentInput key={fileKey} label="PDF file" file={file} disabled={busy || materialAttemptId !== null}
-                    onChange={(next) => { setFile(next); setUploadError('') }} onProcessingChange={setProcessingPhotos} />
-                </div>
-                <div className="document-add-section" hidden={materialAttemptId !== null}>
-                  <span className="document-add-step">2 <span>Material details</span></span>
-                  <label>Material title<input required value={materialTitle} disabled={busy || materialAttemptId !== null} onChange={(event) => setMaterialTitle(event.target.value)} /></label>
-                  <div className="score-field"><span>Tags</span>
-                    <TagInput tags={newMaterialTags} suggestions={materialTags} label="Tags for new material" disabled={busy || materialAttemptId !== null} onChange={setNewMaterialTags} />
-                  </div>
-                </div>
-                {(!uploadError || !materialAttemptId) && <div className="document-add-actions">
-                  <button type="submit" className="btn primary" disabled={busy || processingPhotos || !file || !materialTitle.trim()}>{uploadingMaterial ? 'Uploading…' : 'Upload PDF'}</button>
-                  <button type="button" className="link" disabled={busy || processingPhotos} onClick={cancelMaterialUpload}>Cancel</button>
-                </div>}
-              </form> : <button type="button" className="btn material-add-button" disabled={busy} onClick={() => { setUploadedMaterialId(null); setShowMaterialForm(true) }}>+ Add material</button>}
-              <div className="piece-scores-heading materials-saved-heading">
-                <span className="piece-scores-label">Saved materials</span>
-                <span className="piece-scores-count">{materials.length}</span>
-              </div>
-              {filterTags.length > 0 && <div className="filter-bar" role="group" aria-label="Filter teaching materials by tag">
-                <button type="button" className={`filter-pill${materialTagFilter === null ? ' active' : ''}`} aria-pressed={materialTagFilter === null} disabled={Boolean(materialDraft)} onClick={() => setMaterialTagFilter(null)}>All tags</button>
-                {filterTags.map((tag) => <button key={tag} type="button" className={`filter-pill${materialTagFilter === tag ? ' active' : ''}`}
-                  aria-pressed={materialTagFilter === tag} disabled={Boolean(materialDraft)} onClick={() => setMaterialTagFilter(materialTagFilter === tag ? null : tag)}>#{tag}</button>)}
-              </div>}
-              {materialTagFilter && visibleMaterials.length === 0 && <p className="muted">No materials with this tag.</p>}
-              {visibleMaterials.map((material) => {
-                const linkedIds = new Set(lessonMaterials.filter((link) => link.material_id === material.id).map((link) => link.lesson_id))
-                const linkedLessons = lessons.filter((lesson) => linkedIds.has(lesson.id))
-                  .sort((a, b) => b.lesson_date.localeCompare(a.lesson_date) || a.title.localeCompare(b.title))
-                return <div className="material-row" key={material.id}>
-                  <div className="material-content">
-                    <div className="material-info">
-                      {materialDraft?.id === material.id ? (
-                        <form className="material-rename" onSubmit={saveMaterialTitle} onKeyDown={(event) => {
-                          if (event.key === 'Escape' && !busy) { setMaterialDraft(null); setMaterialError('') }
-                        }}>
-                          <input aria-label={`New name for ${material.title}`} autoFocus required value={materialDraft.title} disabled={busy}
-                            onChange={(event) => { setMaterialDraft({ ...materialDraft, title: event.target.value }); setMaterialError('') }} />
-                          <button type="submit" className="btn" disabled={busy}>Save</button>
-                          <button type="button" className="link" disabled={busy} onClick={() => { setMaterialDraft(null); setMaterialError('') }}>Cancel</button>
-                          {materialError && <p className="material-rename-error" role="alert">{materialError}</p>}
-                        </form>
-                      ) : <button type="button" className="link" onClick={() => void lib.openMaterialPdf(material, visibleMaterials)}>{material.title}</button>}
-                      <TagInput tags={material.tags} suggestions={materialTags} label={`Tags for ${material.title}`} disabled={busy || Boolean(materialDraft)} onChange={(tags) => saveMaterialTags(material, tags)} />
-                    </div>
-                    {linkedLessons.length > 0 && <div className="material-lessons" aria-label={`Lessons using ${material.title}`}>
-                      <span>Used in:</span>
-                      <ul>{linkedLessons.map((lesson) => <li key={lesson.id}>{lesson.title} · {lesson.lesson_date}</li>)}</ul>
-                    </div>}
-                  </div>
-                  <div className="material-actions">
-                    <button type="button" className="icon-btn edit" aria-label={`Rename teaching material ${material.title}`} title="Rename"
-                      disabled={busy || Boolean(materialDraft)} onClick={() => { setMaterialDraft({ id: material.id, title: material.title }); setMaterialError('') }}>{EditIcon}</button>
-                    <DeleteButton label={`Delete teaching material ${material.title}`} disabled={busy || Boolean(materialDraft)} onClick={() => deleteMaterial(material)} />
-                  </div>
-                </div>
-              })}
-              {!materials.length && <p className="muted">No teaching materials yet.</p>}
-            </div>
           </section>
           <form className="panel lesson-create" onSubmit={createLesson}>
             <label>Date<input type="date" value={newDate} required disabled={busy} onChange={(event) => setNewDate(event.target.value)} /></label>
@@ -596,7 +373,7 @@ export function LessonsPage({ lib, onDirtyChange }: { lib: LibraryData; onDirtyC
                 </section>}
               </section>
               <section className="lesson-section"><h3>Materials in this lesson</h3>
-                {!materials.length && <p className="muted">Upload teaching materials to link them here.</p>}
+                {!materials.length && <p className="muted">Add teaching materials on the Materials page to link them here.</p>}
                 <SearchPicker key={selected.id} items={materials.map((material) => ({ id: material.id, name: material.title, keywords: material.tags }))}
                   selectedIds={selectedMaterialIds} label={`Materials for ${selected.title}`} singular="material" plural="materials" disabled={busy}
                   onChange={(ids) => {
