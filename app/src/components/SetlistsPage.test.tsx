@@ -448,7 +448,7 @@ describe('setlists page', () => {
       { id: 'e2', setlist_id: 's1', piece_id: null, position: 1, placeholder: 'Break', comment: 'Announce band' },
       { id: 'e3', setlist_id: 's1', piece_id: 'p2', position: 2, placeholder: null, comment: null },
     ]
-    const markdown = vi.spyOn(setlistExport, 'downloadSetlistMarkdown').mockImplementation(() => {})
+    const markdown = vi.spyOn(setlistExport, 'downloadSetlistMarkdown').mockResolvedValue()
     const pdf = vi.spyOn(setlistExport, 'downloadSetlistPdf').mockResolvedValue()
     const user = userEvent.setup()
     render(<SetlistsPage lib={lib} />)
@@ -489,7 +489,7 @@ describe('setlists page', () => {
       { id: 'e5', setlist_id: 's1', piece_id: 'p1', position: 4, placeholder: null, comment: null, score_id: 'missing' },
       { id: 'e6', setlist_id: 's1', piece_id: 'p2', position: 5, placeholder: null, comment: null },
     ]
-    const markdown = vi.spyOn(setlistExport, 'downloadSetlistMarkdown').mockImplementation(() => {})
+    const markdown = vi.spyOn(setlistExport, 'downloadSetlistMarkdown').mockResolvedValue()
     const pdf = vi.spyOn(setlistExport, 'downloadSetlistPdf').mockResolvedValue()
     const user = userEvent.setup()
     render(<SetlistsPage lib={{ ...lib, pieces: [multiScore, { ...waltz, scores: [], musical_key: 'D major' }] }} />)
@@ -519,6 +519,9 @@ describe('setlists page', () => {
     await tuneSearch()
     await user.click(screen.getByRole('button', { name: 'Export PDF' }))
     expect((await screen.findByRole('alert')).textContent).toContain('PDF failed')
+    const markdown = vi.spyOn(setlistExport, 'downloadSetlistMarkdown').mockRejectedValue(new Error('Share failed'))
+    await user.click(screen.getByRole('button', { name: 'Export Markdown' }))
+    expect((await screen.findByRole('alert')).textContent).toContain('Share failed')
     rendered.unmount()
     mocks.members = [{ id: 'e2', setlist_id: 's1', piece_id: 'missing', position: 0, placeholder: null, comment: null }]
     render(<SetlistsPage lib={lib} />)
@@ -527,12 +530,13 @@ describe('setlists page', () => {
     expect(screen.getByRole('alert').textContent).toContain('Some setlist tunes are unavailable')
     expect(pdf).toHaveBeenCalledTimes(1)
     pdf.mockRestore()
+    markdown.mockRestore()
   })
 
   it('exports archived setlists without enabling editing', async () => {
     mocks.setlists = [{ id: 's1', name: 'Old gig', position: 0, archived_at: '2026-01-01' }]
     mocks.members = [{ id: 'e1', setlist_id: 's1', piece_id: 'p1', position: 0, placeholder: null, comment: 'Solo' }]
-    const markdown = vi.spyOn(setlistExport, 'downloadSetlistMarkdown').mockImplementation(() => {})
+    const markdown = vi.spyOn(setlistExport, 'downloadSetlistMarkdown').mockResolvedValue()
     const user = userEvent.setup()
     render(<SetlistsPage lib={lib} />)
     await screen.findByRole('heading', { name: 'Old gig' })
