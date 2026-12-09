@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Piece, PieceScore } from '../supabase'
 import { isoOf } from '../lib/dates'
+import * as setlistExport from '../lib/setlistExport'
 import { SetlistsPage } from './SetlistsPage'
 
 type Setlist = { id: string; name: string; position: number; archived_at: string | null; event_date?: string | null; event_time?: string | null }
@@ -438,6 +439,70 @@ describe('setlists page', () => {
     await user.click(screen.getAllByRole('button', { name: 'Delete Break from Gig' })[0])
     expect(window.confirm).toHaveBeenLastCalledWith('Delete "Break" from the setlist? Its setlist comment will also be deleted.')
     await waitFor(() => expect(mocks.members).toHaveLength(2))
+  })
+
+  it('exports the ordered setlist and notes without score files', async () => {
+    mocks.setlists = [{ id: 's1', name: 'Gig', position: 0, archived_at: null, event_date: '2026-12-10', event_time: '19:30' }]
+    mocks.members = [
+      { id: 'e1', setlist_id: 's1', piece_id: 'p1', position: 0, placeholder: null, comment: '**Intro**' },
+      { id: 'e2', setlist_id: 's1', piece_id: null, position: 1, placeholder: 'Break', comment: 'Announce band' },
+      { id: 'e3', setlist_id: 's1', piece_id: 'p2', position: 2, placeholder: null, comment: null },
+    ]
+    const markdown = vi.spyOn(setlistExport, 'downloadSetlistMarkdown').mockImplementation(() => {})
+    const pdf = vi.spyOn(setlistExport, 'downloadSetlistPdf').mockResolvedValue()
+    const user = userEvent.setup()
+    render(<SetlistsPage lib={lib} />)
+    await waitFor(() => expect((screen.getByRole('button', { name: 'Export Markdown' }) as HTMLButtonElement).disabled).toBe(false))
+    await user.click(screen.getByRole('button', { name: 'Export Markdown' }))
+    await user.click(screen.getByRole('button', { name: 'Export PDF' }))
+    const expected = {
+      name: 'Gig', date: '2026-12-10', time: '19:30',
+      entries: [
+        { title: 'Moanin’', details: 'BWV 846 · Bobby Timmons', comment: '**Intro**', placeholder: false },
+        { title: 'Break', details: '', comment: 'Announce band', placeholder: true },
+        { title: 'Waltz', details: 'BWV 846 · Bobby Timmons', comment: null, placeholder: false },
+      ],
+    }
+    expect(markdown).toHaveBeenCalledWith(expected)
+    expect(pdf).toHaveBeenCalledWith(expected)
+    markdown.mockRestore()
+    pdf.mockRestore()
+  })
+
+  it('reports an export failure and avoids exporting missing tunes', async () => {
+    mocks.setlists = [{ id: 's1', name: 'Gig', position: 0, archived_at: null }]
+    mocks.members = [{ id: 'e1', setlist_id: 's1', piece_id: 'p1', position: 0, placeholder: null, comment: null }]
+    const pdf = vi.spyOn(setlistExport, 'downloadSetlistPdf').mockRejectedValue(new Error('PDF failed'))
+    const user = userEvent.setup()
+    const rendered = render(<SetlistsPage lib={lib} />)
+    await tuneSearch()
+    await user.click(screen.getByRole('button', { name: 'Export PDF' }))
+    expect((await screen.findByRole('alert')).textContent).toContain('PDF failed')
+    rendered.unmount()
+    mocks.members = [{ id: 'e2', setlist_id: 's1', piece_id: 'missing', position: 0, placeholder: null, comment: null }]
+    render(<SetlistsPage lib={lib} />)
+    await tuneSearch()
+    await user.click(screen.getByRole('button', { name: 'Export PDF' }))
+    expect(screen.getByRole('alert').textContent).toContain('Some setlist tunes are unavailable')
+    expect(pdf).toHaveBeenCalledTimes(1)
+    pdf.mockRestore()
+  })
+
+  it('exports archived setlists without enabling editing', async () => {
+    mocks.setlists = [{ id: 's1', name: 'Old gig', position: 0, archived_at: '2026-01-01' }]
+    mocks.members = [{ id: 'e1', setlist_id: 's1', piece_id: 'p1', position: 0, placeholder: null, comment: 'Solo' }]
+    const markdown = vi.spyOn(setlistExport, 'downloadSetlistMarkdown').mockImplementation(() => {})
+    const user = userEvent.setup()
+    render(<SetlistsPage lib={lib} />)
+    await screen.findByRole('heading', { name: 'Old gig' })
+    await waitFor(() => expect((screen.getByRole('button', { name: 'Export Markdown' }) as HTMLButtonElement).disabled).toBe(false))
+    await user.click(screen.getByRole('button', { name: 'Export Markdown' }))
+    expect(markdown).toHaveBeenCalledWith(expect.objectContaining({
+      name: 'Old gig',
+      entries: [expect.objectContaining({ title: 'Moanin’', comment: 'Solo' })],
+    }))
+    expect(screen.queryByRole('button', { name: 'Edit comment for Moanin’' })).toBeNull()
+    markdown.mockRestore()
   })
 
   it('reorders tunes by dragging the handle with touch', async () => {
