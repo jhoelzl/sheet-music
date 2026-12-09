@@ -1,7 +1,8 @@
 import { PDFDocument } from 'pdf-lib'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { createSetlistPdf, setlistMarkdown } from './setlistExport'
+import { createSetlistPdf, downloadSetlistMarkdown, downloadSetlistPdf, setlistMarkdown } from './setlistExport'
 import type { SetlistExport } from './setlistExport'
+import * as exportFiles from './exportFile'
 
 const setlist: SetlistExport = {
   name: 'Gig #1',
@@ -24,6 +25,12 @@ describe('setlist export', () => {
       '## Break (placeholder)\n\n> Announce the band\n\n' +
       '## 2. 你好\n\n',
     )
+  })
+
+  it('exports Markdown with the correct filename and type', async () => {
+    const exportFile = vi.spyOn(exportFiles, 'exportFile').mockResolvedValue()
+    await downloadSetlistMarkdown(setlist)
+    expect(exportFile).toHaveBeenCalledWith(expect.objectContaining({ type: 'text/markdown;charset=utf-8' }), 'Gig #1.md')
   })
 
   it('creates a multipage PDF with Unicode, wrapped long notes and placeholders', async () => {
@@ -53,6 +60,9 @@ describe('setlist export', () => {
     expect(drawn).toContain('Line 60')
     expect(drawn.some((text) => text.startsWith('長い'))).toBe(true)
     expect(drawn.filter((text) => text.includes('x')).length).toBeGreaterThan(1)
+    const exportFile = vi.spyOn(exportFiles, 'exportFile').mockResolvedValue()
+    await downloadSetlistPdf(setlist)
+    expect(exportFile).toHaveBeenCalledWith(expect.objectContaining({ type: 'application/pdf' }), 'Gig #1.pdf')
   })
 
   it('reports an unavailable PDF renderer', async () => {

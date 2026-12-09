@@ -1,4 +1,4 @@
-import { downloadBlob } from './backup'
+import { exportFile } from './exportFile'
 
 export type SetlistExport = {
   name: string
@@ -37,8 +37,8 @@ function filename(name: string, extension: string): string {
   return `${safe || 'setlist'}.${extension}`
 }
 
-export function downloadSetlistMarkdown(setlist: SetlistExport): void {
-  downloadBlob(new Blob([setlistMarkdown(setlist)], { type: 'text/markdown;charset=utf-8' }), filename(setlist.name, 'md'))
+export async function downloadSetlistMarkdown(setlist: SetlistExport): Promise<void> {
+  await exportFile(new Blob([setlistMarkdown(setlist)], { type: 'text/markdown;charset=utf-8' }), filename(setlist.name, 'md'))
 }
 
 export async function createSetlistPdf(setlist: SetlistExport): Promise<Uint8Array> {
@@ -115,5 +115,5 @@ export async function createSetlistPdf(setlist: SetlistExport): Promise<Uint8Arr
 
 export async function downloadSetlistPdf(setlist: SetlistExport): Promise<void> {
   const bytes = await createSetlistPdf(setlist)
-  downloadBlob(new Blob([new Uint8Array(bytes)], { type: 'application/pdf' }), filename(setlist.name, 'pdf'))
+  await exportFile(new Blob([new Uint8Array(bytes)], { type: 'application/pdf' }), filename(setlist.name, 'pdf'))
 }

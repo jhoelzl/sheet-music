@@ -485,7 +485,7 @@ export function SetlistsPage({ lib }: { lib: LibraryData }) {
     setExporting(true)
     try {
       if (format === 'pdf') await downloadSetlistPdf(data)
-      else downloadSetlistMarkdown(data)
+      else await downloadSetlistMarkdown(data)
     } catch (reason) {
       setError(`Could not export setlist: ${reason instanceof Error ? reason.message : 'Unknown error'}`)
     } finally {
