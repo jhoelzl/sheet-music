@@ -458,13 +458,54 @@ describe('setlists page', () => {
     const expected = {
       name: 'Gig', date: '2026-12-10', time: '19:30',
       entries: [
-        { title: 'Moanin’', details: 'BWV 846 · Bobby Timmons', comment: '**Intro**', placeholder: false },
+        { title: 'Moanin’', details: 'BWV 846 · Bobby Timmons · Key: F minor', comment: '**Intro**', placeholder: false },
         { title: 'Break', details: '', comment: 'Announce band', placeholder: true },
         { title: 'Waltz', details: 'BWV 846 · Bobby Timmons', comment: null, placeholder: false },
       ],
     }
     expect(markdown).toHaveBeenCalledWith(expected)
     expect(pdf).toHaveBeenCalledWith(expected)
+    markdown.mockRestore()
+    pdf.mockRestore()
+  })
+
+  it('exports the selected score key, not another score or the piece key', async () => {
+    const firstScore = piece.scores?.[0]
+    if (!firstScore) throw new Error('Test piece has no score')
+    const multiScore: Piece = {
+      ...piece,
+      scores: [
+        firstScore,
+        { ...firstScore, id: 'alternate', musical_key: 'C major', position: 1 },
+        { ...firstScore, id: 'no-key', musical_key: null, position: 2 },
+      ],
+    }
+    mocks.setlists = [{ id: 's1', name: 'Gig', position: 0, archived_at: null }]
+    mocks.members = [
+      { id: 'e1', setlist_id: 's1', piece_id: 'p1', position: 0, placeholder: null, comment: null, score_id: 'alternate' },
+      { id: 'e2', setlist_id: 's1', piece_id: 'p1', position: 1, placeholder: null, comment: null, score_id: null },
+      { id: 'e3', setlist_id: 's1', piece_id: 'p1', position: 2, placeholder: null, comment: null, score_id: 'no-key' },
+      { id: 'e4', setlist_id: 's1', piece_id: null, position: 3, placeholder: 'Break', comment: null },
+      { id: 'e5', setlist_id: 's1', piece_id: 'p1', position: 4, placeholder: null, comment: null, score_id: 'missing' },
+      { id: 'e6', setlist_id: 's1', piece_id: 'p2', position: 5, placeholder: null, comment: null },
+    ]
+    const markdown = vi.spyOn(setlistExport, 'downloadSetlistMarkdown').mockImplementation(() => {})
+    const pdf = vi.spyOn(setlistExport, 'downloadSetlistPdf').mockResolvedValue()
+    const user = userEvent.setup()
+    render(<SetlistsPage lib={{ ...lib, pieces: [multiScore, { ...waltz, scores: [], musical_key: 'D major' }] }} />)
+    await waitFor(() => expect((screen.getByRole('button', { name: 'Export Markdown' }) as HTMLButtonElement).disabled).toBe(false))
+    await user.click(screen.getByRole('button', { name: 'Export Markdown' }))
+    await user.click(screen.getByRole('button', { name: 'Export PDF' }))
+    const entries = markdown.mock.calls[0][0].entries
+    expect(entries.map((entry) => entry.details)).toEqual([
+      'BWV 846 · Bobby Timmons · Key: C major',
+      'BWV 846 · Bobby Timmons · Key: F minor',
+      'BWV 846 · Bobby Timmons',
+      '',
+      'BWV 846 · Bobby Timmons · Key: F minor',
+      'BWV 846 · Bobby Timmons',
+    ])
+    expect(pdf).toHaveBeenCalledWith(markdown.mock.calls[0][0])
     markdown.mockRestore()
     pdf.mockRestore()
   })

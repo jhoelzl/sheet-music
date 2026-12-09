@@ -71,7 +71,8 @@ Setlists and memberships load once when the library opens and refresh when
 you return to it. Archived setlists must be restored before they can be edited.
 When playing a setlist, linked videos are shown when a tune has no score attached.
 Use **Export PDF** or **Export Markdown** on a setlist to download its ordered
-tunes, placeholders and notes without the score files. PDF pages use rendered
+tunes, selected score keys, placeholders and notes without the score files.
+When no score is selected, the first score's key is used. PDF pages use rendered
 text images to preserve the device's fonts; Markdown notes retain their formatting.
 
 PDFs and existing image scores open in a full-screen viewer over the library.
