@@ -50,6 +50,16 @@ it('collects photos in order, permits deleting pages, and produces a PDF', async
   expect((screen.getByLabelText('PDF file') as HTMLInputElement).disabled).toBe(false)
 })
 
+it('adds several photos from the photo library to one PDF', async () => {
+  render(<Form />)
+  const library = screen.getByLabelText('Photo library') as HTMLInputElement
+  expect(library.hasAttribute('capture')).toBe(false)
+  expect(library.multiple).toBe(true)
+  fireEvent.change(library, { target: { files: [new File(['a'], 'a.jpg', { type: 'image/jpeg' }), new File(['b'], 'b.jpg', { type: 'image/jpeg' })] } })
+  await waitFor(() => expect(screen.getByText('2 photos in PDF')).toBeTruthy())
+  expect(mocks.pdf.mock.calls[0][0].map((p: { id: string }) => p.id)).toEqual(['a.jpg', 'b.jpg'])
+})
+
 it('keeps the selected PDF if camera capture fails or is cancelled', async () => {
   const user = userEvent.setup()
   render(<Form />)

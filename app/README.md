@@ -32,6 +32,7 @@ app. Run the sync command again when Capacitor configuration, native plugins,
 or bundled web assets change.
 Camera capture requires the updated native camera permission description and a
 rebuilt iOS app; the system will ask for camera access on first use.
+"Choose from Photos" opens the Apple Photos picker (including iCloud Photos); selected images are combined into one PDF and need no extra permission.
 Document scanning uses Apple's native scanner on supported iPhones and iPads.
 Rebuild and reinstall the iOS app after adding or changing the native scanner;
 the browser and older installations can still capture photos as a PDF.
