@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import type { TouchEvent } from 'react'
 import { createPortal } from 'react-dom'
 import type { Piece, PieceScore } from '../supabase'
 import { scoreLabel } from '../lib/scores'
@@ -29,6 +30,7 @@ const NOTES_MODES: { value: NotesMode; label: string }[] = [
   { value: 'off', label: 'Hidden' },
 ]
 const NOTES_STORAGE_KEY = 'sm:player-notes'
+type SwipeStart = { x: number; y: number; touchId: number; entryId: string; scoreId: string | null; scroll: HTMLElement }
 
 /**
  * Live mode: one score at a time, full screen, with the next tune one tap away.
@@ -64,6 +66,7 @@ export function SetlistPlayer({ name, entries, pdfUrl, onClose, onPages, editabl
   const [signed, setSigned] = useState<{ id: string; url: string } | null>(null)
   const [failure, setFailure] = useState<{ id: string; message: string } | null>(null)
   const dialogRef = useRef<HTMLDivElement>(null)
+  const swipeStart = useRef<SwipeStart | null>(null)
   const closeRef = useRef(onClose)
   useEffect(() => { closeRef.current = onClose }, [onClose])
   const current = entries[index] ?? null
@@ -88,6 +91,28 @@ export function SetlistPlayer({ name, entries, pdfUrl, onClose, onPages, editabl
   const go = (next: number) => setIndex(Math.max(0, Math.min(next, last)))
   const url = signed && signed.id === scoreId ? signed.url : null
   const error = failure && failure.id === scoreId ? failure.message : ''
+  const startSwipe = (event: TouchEvent<HTMLDivElement>) => {
+    swipeStart.current = null
+    if (!current || event.touches.length !== 1 || !(event.target instanceof Element) ||
+        (window.visualViewport?.scale ?? 1) > 1) return
+    const scroll = event.target.closest<HTMLElement>('.pdf-scroll')
+    if (!scroll || !event.currentTarget.contains(scroll) || scroll.scrollWidth > scroll.clientWidth + 1) return
+    const touch = event.touches[0]
+    swipeStart.current = { x: touch.clientX, y: touch.clientY, touchId: touch.identifier, entryId: current.id, scoreId, scroll }
+  }
+  const endSwipe = (event: TouchEvent<HTMLDivElement>) => {
+    const start = swipeStart.current
+    swipeStart.current = null
+    if (!start || !current || current.id !== start.entryId || scoreId !== start.scoreId ||
+        event.touches.length || !start.scroll.isConnected || start.scroll.scrollWidth > start.scroll.clientWidth + 1 ||
+        (window.visualViewport?.scale ?? 1) > 1) return
+    const touch = Array.from(event.changedTouches).find((item) => item.identifier === start.touchId)
+    if (!touch) return
+    const dx = touch.clientX - start.x
+    const dy = touch.clientY - start.y
+    if (Math.abs(dx) < 80 || Math.abs(dx) <= Math.abs(dy) * 1.5) return
+    go(index + (dx < 0 ? 1 : -1))
+  }
 
   // Sign the score on stage; reload it whenever the score or tune changes.
   useEffect(() => {
@@ -133,7 +158,9 @@ export function SetlistPlayer({ name, entries, pdfUrl, onClose, onPages, editabl
 
   if (!current) return null
   return createPortal(
-    <div ref={dialogRef} className="player" role="dialog" aria-modal="true" aria-label={`Live mode: ${name}`} tabIndex={-1}>
+    <div ref={dialogRef} className="player" role="dialog" aria-modal="true" aria-label={`Live mode: ${name}`} tabIndex={-1}
+      onTouchStart={startSwipe} onTouchMove={(event) => { if (event.touches.length !== 1) swipeStart.current = null }}
+      onTouchEnd={endSwipe} onTouchCancel={() => { swipeStart.current = null }}>
       <header className="player-head">
         <button type="button" className="btn player-exit" onClick={onClose}>{CloseIcon} Exit</button>
         <div className="player-heading">

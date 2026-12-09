@@ -23,7 +23,7 @@ const mocks = vi.hoisted(() => ({
 vi.mock('../supabase', () => ({ supabase: { from: mocks.from, rpc: mocks.rpc } }))
 vi.mock('./PdfViewer', () => ({
   PdfViewer: ({ url, onLoad }: { url: string; onLoad: (pages: number) => void }) => (
-    <button type="button" data-url={url} onClick={() => onLoad(3)}>score</button>
+    <div className="pdf-scroll"><button type="button" data-url={url} onClick={() => onLoad(3)}>score</button></div>
   ),
 }))
 
@@ -64,6 +64,13 @@ async function addTune(user: ReturnType<typeof userEvent.setup>, title: string, 
 async function openComment(user: ReturnType<typeof userEvent.setup>, title: string) {
   await user.click(await screen.findByRole('button', { name: new RegExp(`^(Add|Edit) comment for ${title}$`) }))
   return await screen.findByRole('textbox', { name: `Comment for ${title}` }) as HTMLTextAreaElement
+}
+
+function swipe(element: HTMLElement, from: [number, number], to: [number, number]) {
+  const start = { identifier: 1, clientX: from[0], clientY: from[1] }
+  const end = { identifier: 1, clientX: to[0], clientY: to[1] }
+  fireEvent.touchStart(element, { touches: [start] })
+  fireEvent.touchEnd(element, { touches: [], changedTouches: [end] })
 }
 
 describe('setlists page', () => {
@@ -682,6 +689,30 @@ describe('setlists page', () => {
     await waitFor(() => expect(within(player).getByRole('button', { name: 'score' }).dataset.url).toBe('https://signed.test/u/waltz.pdf'))
     await user.keyboard('{Escape}')
     await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Live mode: Gig' })).toBeNull())
+  })
+
+  it('swipes between setlist tunes on the score without treating vertical movement as navigation', async () => {
+    mocks.setlists = [{ id: 's1', name: 'Gig', position: 0, archived_at: null }]
+    mocks.members = [
+      { id: 'e1', setlist_id: 's1', piece_id: 'p1', position: 0, placeholder: null, comment: null },
+      { id: 'e2', setlist_id: 's1', piece_id: 'p2', position: 1, placeholder: null, comment: null },
+    ]
+    const user = userEvent.setup()
+    render(<SetlistsPage lib={lib} />)
+    await screen.findByRole('heading', { name: 'Gig' })
+    await user.click(screen.getByRole('button', { name: 'Play' }))
+    const player = await screen.findByRole('dialog', { name: 'Live mode: Gig' })
+    const score = () => within(player).getByRole('button', { name: 'score' })
+    await waitFor(() => expect(score().getAttribute('data-url')).toBe('https://signed.test/u/moanin.pdf'))
+
+    swipe(score(), [250, 100], [100, 100])
+    await waitFor(() => expect(score().getAttribute('data-url')).toBe('https://signed.test/u/waltz.pdf'))
+    expect(within(player).getByText('Tune 2 of 2')).toBeTruthy()
+
+    swipe(score(), [100, 100], [250, 100])
+    await waitFor(() => expect(score().getAttribute('data-url')).toBe('https://signed.test/u/moanin.pdf'))
+    swipe(score(), [100, 100], [100, 220])
+    expect(within(player).getByText('Tune 1 of 2')).toBeTruthy()
   })
 
   it('edits multi-line comments and keeps the line breaks', async () => {
