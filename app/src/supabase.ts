@@ -1,8 +1,10 @@
 import { createClient } from '@supabase/supabase-js'
+import { offlineAwareFetch } from './lib/offlineFetch'
 
 export const supabase = createClient(
   import.meta.env.VITE_SUPABASE_URL ?? 'http://localhost:54321',
   import.meta.env.VITE_SUPABASE_ANON_KEY ?? 'missing-key',
+  { global: { fetch: offlineAwareFetch } },
 )
 
 export type Composer = {

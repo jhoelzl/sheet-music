@@ -18,6 +18,8 @@ import { statusOf } from '../lib/status'
 import { DEFAULT_USER_SETTINGS } from '../lib/userSettings'
 import { pieceSecondaryText } from '../lib/pieces'
 import type { UserSettings } from '../lib/userSettings'
+import { isOffline } from '../lib/connectivity'
+import { offlineFileUrl } from '../lib/offlineFiles'
 import { useUrlEnum, useUrlOptional, useUrlString } from './useUrlState'
 
 export type Toast = { id: number; message: string; kind: 'error' | 'info'; undo?: () => void; actionLabel?: string }
@@ -51,6 +53,16 @@ const withScores = (p: Piece, scores: PieceScore[]): Piece => ({
 })
 
 /** All library state, data loading, mutations and derived data. */
+/** Prefers a score saved for offline use; otherwise asks storage for a signed URL. */
+async function resolveFileUrl(path: string): Promise<string> {
+  const local = await offlineFileUrl(path)
+  if (local) return local
+  if (isOffline()) throw new Error("This score isn't saved offline. Open the setlist while online and tap Save for offline.")
+  const { data, error } = await supabase.storage.from(PDF_STORAGE_BUCKET).createSignedUrl(path, PDF_SIGNED_URL_TTL_SECONDS)
+  if (error) throw error
+  return data.signedUrl
+}
+
 export function useLibrary(defaults: UserSettings = DEFAULT_USER_SETTINGS, userId?: string) {
   const viewStorageKey = userId ? `sm:view:${userId}` : 'sm:view'
   const [composers, setComposers] = useState<Composer[]>([])
@@ -593,10 +605,9 @@ export function useLibrary(defaults: UserSettings = DEFAULT_USER_SETTINGS, userI
     const request = ++previewRequest.current
     setPreview({ id, pieceId, title, subtitle, url: null, pages, error: null })
     try {
-      const { data, error } = await supabase.storage.from(PDF_STORAGE_BUCKET).createSignedUrl(path, PDF_SIGNED_URL_TTL_SECONDS)
+      const url = await resolveFileUrl(path)
       if (request !== previewRequest.current) return
-      if (error) throw error
-      setPreview((current) => current && { ...current, url: data.signedUrl })
+      setPreview((current) => current && { ...current, url })
     } catch (error) {
       if (request !== previewRequest.current) return
       setPreview((current) => current && { ...current, error: error instanceof Error ? error.message : 'Could not open this PDF.' })
@@ -630,9 +641,7 @@ export function useLibrary(defaults: UserSettings = DEFAULT_USER_SETTINGS, userI
 
   /** Signed URL for one score, for views that host the PDF themselves (live mode). */
   const pdfUrl = useCallback(async (score: PieceScore) => {
-    const { data, error } = await supabase.storage.from(PDF_STORAGE_BUCKET).createSignedUrl(score.pdf_path, PDF_SIGNED_URL_TTL_SECONDS)
-    if (error) throw error
-    return data.signedUrl
+    return resolveFileUrl(score.pdf_path)
   }, [])
 
   const recordPdfPages = async (scoreId: string, pages: number) => {

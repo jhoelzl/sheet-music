@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { isOffline } from '../lib/connectivity'
+import { removeSetlistOffline, saveSetlistOffline, useOfflinePins } from '../lib/offlineFiles'
 import type { FormEvent, PointerEvent as ReactPointerEvent } from 'react'
 import type { Library } from '../hooks/useLibrary'
 import { scoresOf } from '../hooks/useLibrary'
@@ -495,6 +497,35 @@ export function SetlistsPage({ lib }: { lib: LibraryData }) {
     }
   }
 
+  const { pins, stored } = useOfflinePins()
+  const [offlineProgress, setOfflineProgress] = useState<{ done: number; total: number } | null>(null)
+  const offlinePin = selected ? pins[selected.id] : undefined
+  const offlinePaths = [...new Set(orderedRows.flatMap(({ piece }) => piece ? scoresOf(piece).map((score) => score.pdf_path) : []))]
+  const offlineMissing = offlinePaths.filter((path) => !stored.has(path)).length
+
+  const saveOffline = async () => {
+    if (!selected || !entriesReady || offlineProgress) return
+    if (!offlinePaths.length) { setError('This setlist has no scores to save offline.'); return }
+    setError('')
+    setOfflineProgress({ done: 0, total: offlinePaths.length })
+    try {
+      await saveSetlistOffline(selected.id, offlinePaths, async (path) => {
+        const { data, error: downloadError } = await supabase.storage.from(PDF_STORAGE_BUCKET).download(path)
+        if (downloadError || !data) throw new Error(downloadError?.message ?? 'A score could not be downloaded.')
+        return data
+      }, (done, total) => setOfflineProgress({ done, total }))
+    } catch (reason) {
+      setError(`Could not save offline: ${reason instanceof Error ? reason.message : 'Unknown error'}`)
+    } finally {
+      setOfflineProgress(null)
+    }
+  }
+
+  const removeOffline = async () => {
+    if (!selected) return
+    try { await removeSetlistOffline(selected.id) } catch (reason) { setError(`Could not remove offline copy: ${reason instanceof Error ? reason.message : 'Unknown error'}`) }
+  }
+
   const exportScores = async () => {
     if (!selected || !entriesReady || exporting) return
     const tunes = orderedRows.filter(({ piece }) => piece)
@@ -654,6 +685,10 @@ export function SetlistsPage({ lib }: { lib: LibraryData }) {
                   <button type="button" className="link" disabled={!entriesReady || exporting} onClick={() => void exportSetlist('pdf')}>Export PDF</button>
                   <button type="button" className="link" disabled={!entriesReady || exporting} onClick={() => void exportSetlist('markdown')}>Export Markdown</button>
                   <button type="button" className="link" disabled={!entriesReady || exporting} onClick={() => void exportScores()}>Export scores (ZIP)</button>
+                  <button type="button" className="link" disabled={!entriesReady || Boolean(offlineProgress) || isOffline()} onClick={() => void saveOffline()}>
+                    {offlineProgress ? `Saving offline ${offlineProgress.done}/${offlineProgress.total}…` : offlinePin ? (offlineMissing ? 'Update offline copy' : 'Refresh offline copy') : 'Save for offline'}
+                  </button>
+                  {offlinePin && !offlineProgress && <button type="button" className="link" onClick={() => void removeOffline()}>Remove offline copy</button>}
                   <button type="button" className="link" disabled={busy} onClick={() => duplicateSetlist(selected)}>Duplicate</button>
                   {isArchived
                     ? <button type="button" className="link" disabled={busy} onClick={() => setArchived(selected, false)}>Restore</button>
@@ -661,6 +696,11 @@ export function SetlistsPage({ lib }: { lib: LibraryData }) {
                   <DeleteButton label="Delete setlist" disabled={busy} onClick={() => removeSetlist(selected)} />
                 </div>
               </div>
+              {offlinePin && !offlineProgress && (
+                <p className="setlist-offline-note" role="status">
+                  {offlineMissing ? `Saved offline, but ${offlineMissing} score${offlineMissing === 1 ? ' is' : 's are'} missing — tap Update.` : `Saved offline · ${offlinePin.paths.length} file${offlinePin.paths.length === 1 ? '' : 's'}, ${(offlinePin.bytes / 1048576).toFixed(1)} MB`}
+                </p>
+              )}
               {isArchived && <p className="setlist-archived-note" role="status">Archived setlists are read-only. Restore this one to change its tunes.</p>}
               {membersLoading && <p className="muted">Loading entries…</p>}
               {orderedRows.length === 0 && !membersLoading && (

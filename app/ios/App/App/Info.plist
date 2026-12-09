@@ -68,5 +68,13 @@
 	</array>
 	<key>UIViewControllerBasedStatusBarAppearance</key>
 	<true/>
+	<key>WKAppBoundDomains</key>
+	<array>
+		<string>jhoelzl.github.io</string>
+		<string>youtube.com</string>
+		<string>www.youtube.com</string>
+		<string>youtube-nocookie.com</string>
+		<string>www.youtube-nocookie.com</string>
+	</array>
 </dict>
 </plist>

@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto'
 import { readFile, readdir } from 'node:fs/promises'
 import { createRequire } from 'node:module'
 import { dirname, join } from 'node:path'
@@ -33,8 +34,26 @@ function pdfWasmAssets(): Plugin {
   }
 }
 
+function offlineServiceWorker(): Plugin {
+  return {
+    name: 'offline-service-worker',
+    apply: 'build',
+    generateBundle: {
+      order: 'post',
+      async handler(_options, bundle) {
+        const files = Object.keys(bundle).filter((name) => name !== 'index.html').sort()
+        const precache = ['', 'favicon.svg', ...files]
+        const version = createHash('sha256').update(files.join('|')).digest('hex').slice(0, 12)
+        const template = await readFile(join(import.meta.dirname, 'src/sw/sw.js'), 'utf8')
+        const source = template.replace('__VERSION__', version).replace('/*PRECACHE*/[]', JSON.stringify(precache))
+        this.emitFile({ type: 'asset', fileName: 'sw.js', source })
+      },
+    },
+  }
+}
+
 // https://vite.dev/config/
 export default defineConfig({
   base: process.env.BASE_PATH ?? '/',
-  plugins: [react(), pdfWasmAssets()],
+  plugins: [react(), pdfWasmAssets(), offlineServiceWorker()],
 })
