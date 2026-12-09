@@ -1,0 +1,61 @@
+import { PDFDocument } from 'pdf-lib'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { createSetlistPdf, setlistMarkdown } from './setlistExport'
+import type { SetlistExport } from './setlistExport'
+
+const setlist: SetlistExport = {
+  name: 'Gig #1',
+  date: '2026-12-10',
+  time: '19:30:00',
+  entries: [
+    { title: 'Moanin’', details: 'Bobby Timmons', comment: '**Intro**\n- Guitar\n- Piano', placeholder: false },
+    { title: 'Break', details: '', comment: 'Announce the band', placeholder: true },
+    { title: '你好', details: '', comment: null, placeholder: false },
+  ],
+}
+
+afterEach(() => vi.restoreAllMocks())
+
+describe('setlist export', () => {
+  it('preserves order, placeholder notes, numbering and Markdown formatting', () => {
+    expect(setlistMarkdown(setlist)).toBe(
+      '# Gig \\#1\n\n2026-12-10 · 19:30\n\n' +
+      '## 1. Moanin’\n\nBobby Timmons\n\n> **Intro**\n> - Guitar\n> - Piano\n\n' +
+      '## Break (placeholder)\n\n> Announce the band\n\n' +
+      '## 2. 你好\n\n',
+    )
+  })
+
+  it('creates a multipage PDF with Unicode, wrapped long notes and placeholders', async () => {
+    const fillText = vi.fn()
+    const context = {
+      scale: vi.fn(), fillRect: vi.fn(), fillText,
+      measureText: (text: string) => ({ width: Array.from(text).length * 8 }),
+      font: '', fillStyle: '', textBaseline: '',
+    }
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(context as unknown as CanvasRenderingContext2D)
+    const png = Uint8Array.from(atob('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/l9sAAAAASUVORK5CYII='), (char) => char.charCodeAt(0))
+    vi.spyOn(HTMLCanvasElement.prototype, 'toBlob').mockImplementation((callback) => {
+      callback({ arrayBuffer: async () => png.buffer } as Blob)
+    })
+    const manyLines = Array.from({ length: 60 }, (_, i) => `Line ${i + 1}`).join('\n')
+    const pdf = await createSetlistPdf({
+      ...setlist,
+      entries: [...setlist.entries, { title: 'Encore', details: '', comment: `長い${'x'.repeat(150)}\n${manyLines}`, placeholder: true }],
+    })
+    expect((await PDFDocument.load(pdf)).getPageCount()).toBeGreaterThan(1)
+    const drawn = fillText.mock.calls.map(([text]) => String(text))
+    expect(drawn).toContain('1. Moanin’')
+    expect(drawn).toContain('Break (placeholder)')
+    expect(drawn).toContain('Announce the band')
+    expect(drawn).toContain('2. 你好')
+    expect(drawn).toContain('Line 60')
+    expect(drawn.some((text) => text.startsWith('長い'))).toBe(true)
+    expect(drawn.filter((text) => text.includes('x')).length).toBeGreaterThan(1)
+  })
+
+  it('reports an unavailable PDF renderer', async () => {
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null)
+    await expect(createSetlistPdf(setlist)).rejects.toThrow('This device could not prepare the PDF.')
+  })
+})

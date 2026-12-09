@@ -9,6 +9,8 @@ import { confirmDelete } from '../lib/confirmDelete'
 import { todayISO } from '../lib/dates'
 import { scoreLabel } from '../lib/scores'
 import { pieceSecondaryText } from '../lib/pieces'
+import { downloadSetlistMarkdown, downloadSetlistPdf } from '../lib/setlistExport'
+import type { SetlistExport } from '../lib/setlistExport'
 import { SetlistComment } from './SetlistComment'
 import { SetlistPlayer } from './SetlistPlayer'
 import type { PlayerEntry } from './SetlistPlayer'
@@ -49,6 +51,7 @@ export function SetlistsPage({ lib }: { lib: LibraryData }) {
     setArchivedParam((typeof next === 'function' ? next(showArchived) : next) ? '1' : '0')
   const [openDetails, setOpenDetails] = useState<string | null>(null)
   const [playing, setPlaying] = useState(false)
+  const [exporting, setExporting] = useState(false)
   const busyRef = useRef(false)
   const listRef = useRef<HTMLOListElement | null>(null)
   const dragRef = useRef<DragState | null>(null)
@@ -459,6 +462,35 @@ export function SetlistsPage({ lib }: { lib: LibraryData }) {
   const datedSetlists = setlists.filter((setlist) => setlist.event_date)
   const todayCount = datedSetlists.filter((setlist) => setlist.event_date === todayISO()).length
 
+  const exportSetlist = async (format: 'pdf' | 'markdown') => {
+    if (!selected || !entriesReady || exporting) return
+    if (orderedRows.length !== members.length) {
+      setError('Some setlist tunes are unavailable. Wait for the library to load or finish deleting them before exporting.')
+      return
+    }
+    const data: SetlistExport = {
+      name: selected.name,
+      date: selected.event_date,
+      time: selected.event_time,
+      entries: orderedRows.map(({ entry, piece }) => ({
+        title: piece?.title ?? entry.placeholder ?? '',
+        details: piece ? [pieceSecondaryText(piece), lib.composerNamesOf(piece)].filter(Boolean).join(' · ') : '',
+        comment: entry.comment,
+        placeholder: !piece,
+      })),
+    }
+    setError('')
+    setExporting(true)
+    try {
+      if (format === 'pdf') await downloadSetlistPdf(data)
+      else downloadSetlistMarkdown(data)
+    } catch (reason) {
+      setError(`Could not export setlist: ${reason instanceof Error ? reason.message : 'Unknown error'}`)
+    } finally {
+      setExporting(false)
+    }
+  }
+
   const setlistRow = (setlist: Setlist, index: number, moveable: boolean) => {
     const isSelected = setlist.id === selectedId
     const isToday = setlist.event_date === todayISO()
@@ -585,6 +617,8 @@ export function SetlistsPage({ lib }: { lib: LibraryData }) {
                 </div>
                 <div className="setlist-heading-actions">
                   <button type="button" className="btn primary setlist-play-btn" disabled={!entriesReady || !orderedRows.length} onClick={() => setPlaying(true)}>{PlayIcon} Play</button>
+                  <button type="button" className="link" disabled={!entriesReady || exporting} onClick={() => void exportSetlist('pdf')}>Export PDF</button>
+                  <button type="button" className="link" disabled={!entriesReady || exporting} onClick={() => void exportSetlist('markdown')}>Export Markdown</button>
                   <button type="button" className="link" disabled={busy} onClick={() => duplicateSetlist(selected)}>Duplicate</button>
                   {isArchived
                     ? <button type="button" className="link" disabled={busy} onClick={() => setArchived(selected, false)}>Restore</button>
