@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Capacitor } from '@capacitor/core'
+import { isAuthRetryableFetchError } from '@supabase/supabase-js'
 import type { Session } from '@supabase/supabase-js'
 import { supabase } from './supabase'
 import './App.css'
@@ -19,6 +20,9 @@ import { updateUrlState, URL_STATE_CHANGE } from './hooks/useUrlState'
 import { useUserSettings } from './hooks/useUserSettings'
 import type { SettingsState } from './hooks/useUserSettings'
 import type { UserSettings } from './lib/userSettings'
+import { isOffline, useOffline } from './lib/connectivity'
+import { clearOfflineData, rememberOfflineUser, rememberedOfflineUser } from './lib/offlineFiles'
+import { registerServiceWorker } from './lib/serviceWorker'
 
 const libraryIcon = strokeIcon('M4 19V5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2m0-2a2 2 0 0 1 2-2h13M9 7h6M9 11h6')
 const composersIcon = strokeIcon('M20 21a8 8 0 0 0-16 0M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8')
@@ -77,6 +81,8 @@ export default function App() {
     dirtyRef.current = lessonDirty
   }, [page, lessonDirty])
   const isIOS = Capacitor.getPlatform() === 'ios'
+  const offline = useOffline()
+  useEffect(() => { registerServiceWorker() }, [])
   const session = auth.status === 'ready' ? auth.session : null
   const userSettings = useUserSettings(session?.user.id ?? null)
   useTheme(userSettings.state.settings.theme)
@@ -89,13 +95,19 @@ export default function App() {
       try {
         subscription = supabase.auth.onAuthStateChange((event, nextSession) => {
           if (!active || event === 'INITIAL_SESSION') return
+          if (event === 'SIGNED_OUT' && !isOffline()) void clearOfflineData()
           sessionChanged = true
           latestSession = nextSession
           setAuth((current) => current.status === 'ready' ? { status: 'ready', session: nextSession } : current)
         }).data.subscription
         const { data, error } = await supabase.auth.getSession()
-        if (error) throw error
-        if (active) setAuth({ status: 'ready', session: sessionChanged ? latestSession : data.session })
+        if (error && !(isAuthRetryableFetchError(error) || isOffline())) throw error
+        const resolved = sessionChanged ? latestSession : data.session
+        if (resolved) rememberOfflineUser(resolved.user.id)
+        const offlineUser = rememberedOfflineUser()
+        // Without a connection the saved login cannot be refreshed; keep the library readable.
+        const offlineSession = !resolved && offlineUser && (error || isOffline()) ? { user: { id: offlineUser } } as Session : null
+        if (active) setAuth({ status: 'ready', session: resolved ?? offlineSession })
       } catch (error) {
         if (active) {
           console.error('Could not initialize authentication', error)
@@ -182,6 +194,7 @@ export default function App() {
           </div>
         </div>
       </header>
+      {offline && <div className="offline-banner" role="status">Offline – read-only. Saved setlists can still be played.</div>}
       <main>
         {auth.status === 'loading' ? (
           <div className="auth-wrap"><div className="panel auth-card" role="status">Loading your session…</div></div>

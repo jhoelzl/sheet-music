@@ -115,3 +115,11 @@ If you are developing a production application, we recommend enabling type-aware
 ```
 
 See the [Oxlint rules documentation](https://oxc.rs/docs/guide/usage/linter/rules) for the full list of rules and categories.
+
+## Offline mode
+
+The app shell is cached by a service worker (production builds), and library data is remembered after each successful load, so the app opens and stays readable without a connection. Everything is read-only offline; changes are refused with a message.
+
+To play a gig offline, open the setlist while online and tap **Save for offline**. This stores every score of the setlist (all alternatives per tune) on the device. **Remove offline copy** frees the space. Saved data is cleared on sign-out. Videos (YouTube) need a connection.
+
+On iOS, service workers require app-bound domains: `WKAppBoundDomains` in `Info.plist` and `limitsNavigationsToAppBoundDomains` in `capacitor.config.ts`. Reinstall the native app after changing them.

@@ -868,3 +868,6 @@ button.tag:hover, button.tag.on { border-color: var(--accent-strong); background
   .practice-summary-toggle { padding: 12px; }
   .practice-summary-action { font-size: 11px; }
 }
+
+.offline-banner { background: #fff4d6; color: #5a4300; text-align: center; padding: 6px 12px; font-size: 0.9rem; border-bottom: 1px solid #e6cf8a; }
+.setlist-offline-note { margin: 4px 0; font-size: 0.9rem; color: var(--muted, #666); }
