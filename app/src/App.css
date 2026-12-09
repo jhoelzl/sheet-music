@@ -823,6 +823,8 @@ button.tag:hover, button.tag.on { border-color: var(--accent-strong); background
 .player-body.notes-top .player-side { order: -1; flex: 0 0 auto; max-height: 40%; border-bottom: 1px solid var(--line); }
 .player-side-title { color: var(--muted); font-size: 10px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }
 .player-side .player-note { color: var(--text); font-size: 15px; }
+.player-side .setlist-comment-view { font-size: 15px; }
+.player-side .setlist-comment-md { color: var(--text); }
 @media (max-width: 720px) {
   .player-body.notes-left, .player-body.notes-right { flex-direction: column; }
   .player-body.notes-left .player-side, .player-body.notes-right .player-side { order: 1; flex: 0 0 auto; max-width: none; max-height: 45%; border-left: 0; border-right: 0; border-top: 1px solid var(--line); }
@@ -838,6 +840,9 @@ button.tag:hover, button.tag.on { border-color: var(--accent-strong); background
 .player-current strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .player-current span { color: var(--muted); font-size: 12px; overflow-wrap: anywhere; }
 .player-comment { color: var(--accent); font-size: 12px; overflow-wrap: anywhere; }
+.player-current .player-comment .setlist-comment-md { color: var(--accent); font-size: 12px; }
+.player-current .setlist-comment-view { justify-content: center; margin-top: 2px; padding: 2px 6px; }
+.player-current .setlist-comment-add { justify-self: center; }
 @media (max-width: 720px) {
   .setlist-layout { grid-template-columns: 1fr; }
   .setlist-sidebar { display: grid; gap: 12px; }

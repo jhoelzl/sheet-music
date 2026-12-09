@@ -697,6 +697,11 @@ export function SetlistsPage({ lib }: { lib: LibraryData }) {
       </div>
       {playing && selected && (
         <SetlistPlayer name={selected.name} entries={playerEntries} pdfUrl={lib.pdfUrl}
+          editable={!entriesDisabled} saveError={error}
+          onSaveComment={(entryId, value) => {
+            const entry = members.find((item) => item.id === entryId)
+            if (entry) saveComment(entry, value)
+          }}
           onClose={() => setPlaying(false)}
           onPages={(_piece, score, pages) => void lib.recordPdfPages(score.id, pages)} />
       )}
