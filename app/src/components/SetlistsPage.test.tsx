@@ -55,6 +55,10 @@ async function tuneSearch() {
   return search
 }
 
+async function openSetlistMenu(user: ReturnType<typeof userEvent.setup>) {
+  await user.click(screen.getByRole('button', { name: 'Setlists menu' }))
+}
+
 /** Add a tune through the picker: focus the search box, then choose a result. */
 async function addTune(user: ReturnType<typeof userEvent.setup>, title: string, setlistName: string) {
   await user.click(screen.getByRole('searchbox', { name: 'Search tunes' }))
@@ -157,6 +161,32 @@ describe('setlists page', () => {
 
   afterEach(() => { cleanup(); vi.clearAllMocks(); vi.unstubAllGlobals(); localStorage.clear() })
 
+  it('starts with the setlist menu collapsed and retains its state when toggled', async () => {
+    mocks.setlists = [
+      { id: 's1', name: 'First setlist with a long name', position: 0, archived_at: null },
+      { id: 's2', name: 'Second setlist with a long name', position: 1, archived_at: null },
+    ]
+    const user = userEvent.setup()
+    render(<SetlistsPage lib={lib} />)
+    await screen.findByRole('heading', { name: 'First setlist with a long name' })
+    const menu = screen.getByRole('button', { name: 'Setlists menu' })
+    expect(menu.getAttribute('aria-expanded')).toBe('false')
+    expect(screen.queryByRole('button', { name: 'Second setlist with a long name' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'New setlist' })).toBeNull()
+    await openSetlistMenu(user)
+    expect(menu.getAttribute('aria-expanded')).toBe('true')
+    await user.click(screen.getByRole('button', { name: 'Second setlist with a long name' }))
+    await screen.findByRole('heading', { name: 'Second setlist with a long name' })
+    await user.click(screen.getByRole('button', { name: 'New setlist' }))
+    await user.type(screen.getByRole('textbox', { name: 'Setlist name' }), 'Draft')
+    await user.click(menu)
+    expect(menu.getAttribute('aria-expanded')).toBe('false')
+    expect(screen.queryByRole('textbox', { name: 'Setlist name' })).toBeNull()
+    expect(screen.getByRole('heading', { name: 'Second setlist with a long name' })).toBeTruthy()
+    await user.click(menu)
+    expect((screen.getByRole('textbox', { name: 'Setlist name' }) as HTMLInputElement).value).toBe('Draft')
+  })
+
   it('restores the selected setlist and archived filter after remount', async () => {
     mocks.setlists = [
       { id: 's1', name: 'First', position: 0, archived_at: null },
@@ -165,6 +195,7 @@ describe('setlists page', () => {
     const user = userEvent.setup()
     const rendered = render(<SetlistsPage lib={lib} />)
     await screen.findByRole('heading', { name: 'First' })
+    await openSetlistMenu(user)
     await user.click(screen.getByRole('button', { name: 'Archived (1)' }))
     await user.click(screen.getByRole('button', { name: 'Archived gig' }))
     expect(new URLSearchParams(window.location.search).get('setlist')).toBe('s2')
@@ -172,6 +203,7 @@ describe('setlists page', () => {
     rendered.unmount()
     render(<SetlistsPage lib={lib} />)
     expect(await screen.findByRole('heading', { name: 'Archived gig' })).toBeTruthy()
+    await openSetlistMenu(user)
     expect(screen.getByRole('button', { name: 'Archived (1)' }).getAttribute('aria-expanded')).toBe('true')
   })
 
@@ -200,6 +232,7 @@ describe('setlists page', () => {
   it('creates a named setlist and adds a tune to it', async () => {
     const user = userEvent.setup()
     render(<SetlistsPage lib={lib} />)
+    await openSetlistMenu(user)
     await waitFor(() => expect((screen.getByRole('button', { name: 'New setlist' }) as HTMLButtonElement).disabled).toBe(false))
     await user.click(screen.getByRole('button', { name: 'New setlist' }))
     await user.type(screen.getByRole('textbox', { name: 'Setlist name' }), 'Friday gig')
@@ -219,6 +252,7 @@ describe('setlists page', () => {
   it('creates, edits, clears and reloads an optional date and time', async () => {
     const user = userEvent.setup()
     const rendered = render(<SetlistsPage lib={lib} />)
+    await openSetlistMenu(user)
     await waitFor(() => expect((screen.getByRole('button', { name: 'New setlist' }) as HTMLButtonElement).disabled).toBe(false))
     await user.click(screen.getByRole('button', { name: 'New setlist' }))
     await user.type(screen.getByRole('textbox', { name: 'Setlist name' }), 'Friday gig')
@@ -251,6 +285,7 @@ describe('setlists page', () => {
     mocks.setlists = [{ id: 's1', name: 'Friday', position: 0, archived_at: null }]
     const user = userEvent.setup()
     render(<SetlistsPage lib={lib} />)
+    await openSetlistMenu(user)
     const existing = await screen.findByRole('button', { name: 'Friday' })
     const newSetlist = screen.getByRole('button', { name: 'New setlist' })
     expect(newSetlist.getAttribute('aria-expanded')).toBe('false')
@@ -400,11 +435,13 @@ describe('setlists page', () => {
     await user.type(input, 'Jam night')
     await user.click(screen.getByRole('button', { name: 'Save' }))
     await screen.findByRole('heading', { name: 'Jam night' })
+    await openSetlistMenu(user)
     await user.click(screen.getByRole('button', { name: 'Move setlist Jam night down' }))
     await waitFor(() => expect(mocks.setlists.find((s) => s.id === 's1')?.position).toBe(1))
     rendered.unmount()
     render(<SetlistsPage lib={lib} />)
     const sidebar = await screen.findByRole('complementary', { name: 'Your setlists' })
+    await openSetlistMenu(user)
     await screen.findByRole('button', { name: 'Jam night' })
     const tabs = within(sidebar).getAllByRole('button').filter((button) => button.hasAttribute('aria-pressed'))
     expect(tabs.map((button) => button.textContent)).toEqual(['Saturday', 'Jam night'])
@@ -642,6 +679,7 @@ describe('setlists page', () => {
     const first = await openComment(user, 'Moanin’')
     expect(first.value).toBe('Piano solo')
     fireEvent.blur(first)
+    await openSetlistMenu(user)
     await user.click(screen.getByRole('button', { name: 'Jam' }))
     await screen.findByText('Sax solo')
     const second = await openComment(user, 'Moanin’')
@@ -694,6 +732,7 @@ describe('setlists page', () => {
     await user.click(screen.getByRole('button', { name: 'Archive' }))
     await waitFor(() => expect(mocks.setlists[0].archived_at).toBeTruthy())
     expect(await screen.findByText('Archived')).toBeTruthy()
+    await openSetlistMenu(user)
     expect(screen.getByRole('button', { name: 'Archived (1)' })).toBeTruthy()
     // Archived setlists are read-only.
     expect((screen.getByRole('searchbox', { name: 'Search tunes' }) as HTMLInputElement).disabled).toBe(true)

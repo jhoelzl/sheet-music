@@ -686,10 +686,15 @@ button.tag:hover, button.tag.on { border-color: var(--accent-strong); background
 .composer-section .compact-piece:last-child { border-bottom: 0; }
 
 .setlist-layout { display: grid; grid-template-columns: minmax(210px, 260px) minmax(0, 1fr); gap: 16px; align-items: start; }
+.setlist-layout.is-collapsed { grid-template-columns: 110px minmax(0, 1fr); }
 .setlist-sidebar, .setlist-editor { min-width: 0; padding: 20px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); }
 .setlist-sidebar-header { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 16px; padding-bottom: 12px; border-bottom: 1px solid var(--line); }
-.setlist-sidebar-header h3 { margin: 0; font-size: 16px; font-weight: 700; letter-spacing: -.01em; }
+.setlist-menu-toggle { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 0; border: 0; background: transparent; color: var(--text); font-size: 16px; font-weight: 700; cursor: pointer; }
+.setlist-menu-toggle > span:last-child { color: var(--muted); font-size: 22px; }
 .setlist-sidebar-header .count { margin-left: 4px; color: var(--muted); font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.setlist-layout.is-collapsed .setlist-sidebar { padding: 8px 12px; }
+.setlist-layout.is-collapsed .setlist-sidebar-header { margin: 0; padding: 0; border: 0; }
+.setlist-layout.is-collapsed .setlist-menu-toggle { font-size: 14px; }
 .setlist-create { display: grid; gap: 10px; margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--line); }
 .setlist-create label { min-width: 0; font-size: 12px; }
 .setlist-create input { margin-top: 4px; }
@@ -844,8 +849,9 @@ button.tag:hover, button.tag.on { border-color: var(--accent-strong); background
 .player-current .setlist-comment-view { justify-content: center; margin-top: 2px; padding: 2px 6px; }
 .player-current .setlist-comment-add { justify-self: center; }
 @media (max-width: 720px) {
-  .setlist-layout { grid-template-columns: 1fr; }
+  .setlist-layout, .setlist-layout.is-collapsed { grid-template-columns: 1fr; }
   .setlist-sidebar { display: grid; gap: 12px; }
+  .setlist-menu-toggle > span:last-child { transform: rotate(90deg); }
   .setlist-create-schedule { grid-template-columns: 1fr; }
   .setlist-heading-actions { justify-content: flex-start; }
   .setlist-row-extras { padding-left: 0; }
