@@ -23,6 +23,8 @@ import type { UserSettings } from './lib/userSettings'
 import { isOffline, useOffline } from './lib/connectivity'
 import { clearOfflineData, rememberOfflineUser, rememberedOfflineUser } from './lib/offlineFiles'
 import { registerServiceWorker } from './lib/serviceWorker'
+import { useAutomaticOfflineSync } from './hooks/useAutomaticOfflineSync'
+import type { AutomaticOfflineSync } from './hooks/useAutomaticOfflineSync'
 
 const libraryIcon = strokeIcon('M4 19V5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2m0-2a2 2 0 0 1 2-2h13M9 7h6M9 11h6')
 const composersIcon = strokeIcon('M20 21a8 8 0 0 0-16 0M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8')
@@ -37,9 +39,10 @@ const PAGES: Page[] = ['library', 'composers', 'videos', 'setlists', 'lessons', 
 const pageFromUrl = (): Page => PAGES.find((item) => item === new URLSearchParams(window.location.search).get('page')) ?? 'library'
 type AuthState = { status: 'loading' } | { status: 'error' } | { status: 'ready'; session: Session | null }
 
-function AuthenticatedContent({ page, isIOS, onLessonDirty, userId, settingsState, saveSettings, retrySettings }: {
+function AuthenticatedContent({ page, isIOS, onLessonDirty, userId, settingsState, saveSettings, retrySettings, autoOffline }: {
   page: Page; isIOS: boolean; onLessonDirty: (dirty: boolean) => void; userId: string
   settingsState: SettingsState; saveSettings: (settings: UserSettings) => Promise<void>; retrySettings: () => void
+  autoOffline: AutomaticOfflineSync
 }) {
   const lib = useLibrary(settingsState.settings, userId)
   const save = async (next: UserSettings) => {
@@ -51,7 +54,7 @@ function AuthenticatedContent({ page, isIOS, onLessonDirty, userId, settingsStat
       <Toasts lib={lib} />
       <PdfPreview lib={lib} />
       {settingsState.status === 'error' && page !== 'settings' && <div className="error" role="alert">Could not load your settings. Default preferences are in use. Open Settings to retry.</div>}
-      {page === 'composers' ? <ComposersPage lib={lib} /> : page === 'videos' ? <VideosPage defaultRandom={settingsState.settings.video_order === 'random'} /> : page === 'setlists' ? <SetlistsPage lib={lib} /> : page === 'lessons' ? <LessonsPage lib={lib} onDirtyChange={onLessonDirty} /> : page === 'materials' ? <MaterialsPage lib={lib} /> : page === 'settings' ? <SettingsPage lib={lib} userId={userId} settings={settingsState.settings} loadError={settingsState.status === 'error' ? settingsState.message : null} onRetry={retrySettings} onSave={save} /> : <Library lib={lib} isIOS={isIOS} />}
+      {page === 'composers' ? <ComposersPage lib={lib} /> : page === 'videos' ? <VideosPage defaultRandom={settingsState.settings.video_order === 'random'} /> : page === 'setlists' ? <SetlistsPage lib={lib} /> : page === 'lessons' ? <LessonsPage lib={lib} onDirtyChange={onLessonDirty} /> : page === 'materials' ? <MaterialsPage lib={lib} /> : page === 'settings' ? <SettingsPage lib={lib} userId={userId} settings={settingsState.settings} loadError={settingsState.status === 'error' ? settingsState.message : null} onRetry={retrySettings} onSave={save} autoOffline={autoOffline} /> : <Library lib={lib} isIOS={isIOS} />}
     </>
   )
 }
@@ -84,6 +87,8 @@ export default function App() {
   const offline = useOffline()
   useEffect(() => { void registerServiceWorker().catch((error: unknown) => console.warn('Offline support is unavailable', error)) }, [])
   const session = auth.status === 'ready' ? auth.session : null
+  const autoOffline = useAutomaticOfflineSync(session?.user.id ?? null)
+  const cancelOfflineSync = autoOffline.cancel
   const userSettings = useUserSettings(session?.user.id ?? null)
   useTheme(userSettings.state.settings.theme)
   useEffect(() => {
@@ -95,7 +100,10 @@ export default function App() {
       try {
         subscription = supabase.auth.onAuthStateChange((event, nextSession) => {
           if (!active || event === 'INITIAL_SESSION') return
-          if (event === 'SIGNED_OUT' && !isOffline()) void clearOfflineData()
+          if (event === 'SIGNED_OUT' && !isOffline()) {
+            cancelOfflineSync()
+            void clearOfflineData()
+          }
           sessionChanged = true
           latestSession = nextSession
           setAuth((current) => current.status === 'ready' ? { status: 'ready', session: nextSession } : current)
@@ -117,7 +125,7 @@ export default function App() {
     }
     void initialize()
     return () => { active = false; subscription?.unsubscribe() }
-  }, [authAttempt])
+  }, [authAttempt, cancelOfflineSync])
   useEffect(() => {
     if (!lessonDirty) return
     const warn = (event: BeforeUnloadEvent) => { event.preventDefault(); event.returnValue = '' }
@@ -192,6 +200,18 @@ export default function App() {
             <button type="button" className="link" title="Reload the app; unsaved changes will be lost" onClick={() => window.location.reload()}>Reload app</button>
             {session && <button type="button" className="link" onClick={() => { if (!lessonDirty || window.confirm('Discard unsaved changes?')) void supabase.auth.signOut() }}>Sign out</button>}
           </div>
+          {session && autoOffline.enabled && autoOffline.status.phase !== 'idle' && (
+            <div className="offline-sync" role={autoOffline.status.phase === 'error' ? 'alert' : 'status'}>
+              {autoOffline.status.phase === 'checking' && 'Checking offline downloads…'}
+              {autoOffline.status.phase === 'downloading' && (
+                <>
+                  <span>Downloading for offline · {autoOffline.status.total - autoOffline.status.done} files remaining</span>
+                  <progress aria-label="Offline downloads" max={autoOffline.status.total} value={autoOffline.status.done} />
+                </>
+              )}
+              {autoOffline.status.phase === 'error' && <><span>Offline update: {autoOffline.status.message}</span> <button type="button" className="link" onClick={autoOffline.retry}>Retry</button></>}
+            </div>
+          )}
         </div>
       </header>
       {offline && <div className="offline-banner" role="status">Offline – read-only. Saved setlists can still be played.</div>}
@@ -207,7 +227,7 @@ export default function App() {
           </div>
         ) : session ? userSettings.state.status === 'loading' ? (
           <div className="auth-wrap"><div className="panel auth-card" role="status">Loading your settings…</div></div>
-        ) : <AuthenticatedContent key={`${session.user.id}:${userSettings.state.status}`} page={page} isIOS={isIOS} onLessonDirty={setLessonDirty} userId={session.user.id} settingsState={userSettings.state} saveSettings={userSettings.save} retrySettings={userSettings.retry} /> : <Login />}
+        ) : <AuthenticatedContent key={`${session.user.id}:${userSettings.state.status}`} page={page} isIOS={isIOS} onLessonDirty={setLessonDirty} userId={session.user.id} settingsState={userSettings.state} saveSettings={userSettings.save} retrySettings={userSettings.retry} autoOffline={autoOffline} /> : <Login />}
       </main>
       {isIOS && navigation}
     </div>

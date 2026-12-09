@@ -126,4 +126,6 @@ On iOS, service workers require app-bound domains: `WKAppBoundDomains` in `Info.
 
 **Settings → Offline data → Save everything for offline** caches all library data and downloads every score and teaching material; **Update offline data** fetches only what is new.
 
+Enable **Automatically update offline data on this device** in Settings on each device that should sync. While the app is open and online, it checks at startup, on reconnect, after local changes, and periodically; only missing files are downloaded. The top bar shows remaining file downloads and reports failures. The setting is local to the device and can use mobile data; background downloads while the app is closed are not supported.
+
 Scores and materials are stored as blobs in the WebView's IndexedDB database `sheet-music-offline`, object store `files`. Their storage keys are shown in each saved item's offline storage details; these keys are not filesystem paths. The app shell uses browser Cache Storage. iOS does not expose a stable user-accessible path to these stores. The download icon indicates which files are actually stored on the current device; a library piece can have only some of its scores available.

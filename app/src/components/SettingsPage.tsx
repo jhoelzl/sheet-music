@@ -8,20 +8,23 @@ import { isOffline } from '../lib/connectivity'
 import { removeSetlistOffline, useOfflinePins } from '../lib/offlineFiles'
 import { ALL_OFFLINE_PIN, saveEverythingOffline } from '../lib/offlineAll'
 import { ensureOfflineShell } from '../lib/serviceWorker'
+import type { AutomaticOfflineSync } from '../hooks/useAutomaticOfflineSync'
 
-export function SettingsPage({ lib, userId, settings, loadError, onRetry, onSave }: {
+export function SettingsPage({ lib, userId, settings, loadError, onRetry, onSave, autoOffline }: {
   lib: Library
   userId: string
   settings: UserSettings
   loadError: string | null
   onRetry: () => void
   onSave: (settings: UserSettings) => Promise<void>
+  autoOffline?: AutomaticOfflineSync
 }) {
   const [draft, setDraft] = useState(settings)
   const [saving, setSaving] = useState(false)
   const savingRef = useRef(false)
   const { pins } = useOfflinePins()
   const everything = pins[ALL_OFFLINE_PIN]
+  const autoBusy = autoOffline?.status.phase === 'checking' || autoOffline?.status.phase === 'downloading'
   const [offlineProgress, setOfflineProgress] = useState<{ done: number; total: number } | null>(null)
   const [offlineMessage, setOfflineMessage] = useState('')
   const [offlineError, setOfflineError] = useState('')
@@ -127,12 +130,18 @@ export function SettingsPage({ lib, userId, settings, loadError, onRetry, onSave
     <section className="settings-section">
       <h3>Offline data</h3>
       <p>Save all your library data, scores and teaching materials on this device so everything can be read without a connection. Videos still need a connection.</p>
+      {autoOffline && <label className="offline-auto-toggle">
+        <input type="checkbox" checked={autoOffline.enabled} disabled={Boolean(offlineProgress)} onChange={(event) => autoOffline.setEnabled(event.target.checked)} />
+        Automatically update offline data on this device
+      </label>}
+      {autoOffline && <p>Updates while the app is open and online, including on reconnect. This setting is separate on each device and may use mobile data.</p>}
       <p>Files are stored in this app's browser storage (IndexedDB database <code>sheet-music-offline</code>, store <code>files</code>), not in an accessible folder. The app shell is stored separately in the browser's service worker cache. iOS does not expose a stable file path for these stores.</p>
       {everything && !offlineProgress && <p className="settings-message" role="status">Saved {everything.paths.length} files · {(everything.bytes / 1048576).toFixed(1)} MB · {new Date(everything.savedAt).toLocaleString()}</p>}
-      <button type="button" className="btn" disabled={Boolean(offlineProgress) || isOffline()} onClick={() => void saveEverything()}>
+      <button type="button" className="btn" disabled={Boolean(offlineProgress) || autoBusy || isOffline()} onClick={() => void saveEverything()}>
         {offlineProgress ? (offlineProgress.total ? `Saving ${offlineProgress.done}/${offlineProgress.total}…` : 'Saving…') : everything ? 'Update offline data' : 'Save everything for offline'}
       </button>
-      {everything && !offlineProgress && <button type="button" className="link" onClick={() => void removeSetlistOffline(ALL_OFFLINE_PIN)}>Remove offline data</button>}
+      {everything && !offlineProgress && <button type="button" className="link" disabled={autoBusy || autoOffline?.enabled} onClick={() => void removeSetlistOffline(ALL_OFFLINE_PIN)}>Remove offline data</button>}
+      {everything && autoOffline?.enabled && <p>Turn off automatic updates before removing offline data.</p>}
       {offlineMessage && <p className="settings-message" role="status">{offlineMessage}</p>}
       {offlineError && <p className="error" role="alert">Could not save offline data: {offlineError}</p>}
     </section>
