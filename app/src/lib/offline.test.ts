@@ -44,3 +44,10 @@ describe('setlist offline copies', () => {
     expect(await offlineGet('files', 'p2')).toBeTruthy()
   })
 })
+
+describe('saveSetlistOffline', () => {
+  it('skips files that cannot be downloaded', async () => {
+    const pin = await saveSetlistOffline('c', ['ok', 'bad'], async (path) => path === 'bad' ? null : new Blob(['x']), () => undefined)
+    expect(pin.paths).toEqual(['ok'])
+  })
+})

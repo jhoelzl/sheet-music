@@ -67,13 +67,13 @@ function TestComposers() {
 
 function TestBackup() {
   const lib = useLibrary()
-  return <><Toasts lib={lib} /><SettingsPage lib={lib} settings={DEFAULT_USER_SETTINGS} loadError={null} onRetry={() => {}} onSave={async () => {}} /></>
+  return <><Toasts lib={lib} /><SettingsPage lib={lib} userId="u1" settings={DEFAULT_USER_SETTINGS} loadError={null} onRetry={() => {}} onSave={async () => {}} /></>
 }
 
 function TestSettings({ save }: { save: (settings: UserSettings) => Promise<void> }) {
   const [settings, setSettings] = useState(DEFAULT_USER_SETTINGS)
   const lib = useLibrary(settings)
-  return <><SettingsPage lib={lib} settings={settings} loadError={null} onRetry={() => {}} onSave={async (next) => {
+  return <><SettingsPage lib={lib} userId="u1" settings={settings} loadError={null} onRetry={() => {}} onSave={async (next) => {
     await save(next)
     lib.applyDefaults(next, settings)
     setSettings(next)
