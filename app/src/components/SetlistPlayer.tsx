@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import type { Piece, PieceScore } from '../supabase'
-import { Markdown } from '../lib/markdown'
 import { scoreLabel } from '../lib/scores'
 import { videosForPiece } from '../lib/videos'
 import { PdfViewer } from './PdfViewer'
+import { SetlistComment } from './SetlistComment'
 import { VideoFeed } from './VideoFeed'
 import { ChevronLeftIcon, ChevronRightIcon, CloseIcon, PauseIcon } from './icons'
 
@@ -35,12 +35,15 @@ const NOTES_STORAGE_KEY = 'sm:player-notes'
  * Placeholders (breaks, announcements) show as cue cards so the running order
  * stays complete on stage.
  */
-export function SetlistPlayer({ name, entries, pdfUrl, onClose, onPages }: {
+export function SetlistPlayer({ name, entries, pdfUrl, onClose, onPages, editable = false, saveError, onSaveComment }: {
   name: string
   entries: PlayerEntry[]
   pdfUrl: (score: PieceScore) => Promise<string | null>
   onClose: () => void
   onPages?: (p: Piece, score: PieceScore, pages: number) => void
+  editable?: boolean
+  saveError?: string
+  onSaveComment?: (entryId: string, value: string | null) => void
 }) {
   const [index, setIndex] = useState(0)
   // Which score of the current tune is on stage. Switching tunes resets it to the
@@ -75,8 +78,8 @@ export function SetlistPlayer({ name, entries, pdfUrl, onClose, onPages }: {
   const notes = current?.comment ?? null
   const hasNotes = Boolean(piece) && Boolean(notes)
   const panelMode = notesMode === 'top' || notesMode === 'left' || notesMode === 'right'
-  const showNotesPanel = panelMode && hasNotes
-  const showFooterNotes = notesMode === 'bottom' && hasNotes
+  const showNotesPanel = Boolean(piece) && panelMode && (hasNotes || editable)
+  const showFooterNotes = Boolean(piece) && notesMode === 'bottom' && (hasNotes || editable)
   const scoreRef = useRef<PieceScore | null>(score)
   useEffect(() => { scoreRef.current = score }, [score])
   const pdfUrlRef = useRef(pdfUrl)
@@ -116,6 +119,10 @@ export function SetlistPlayer({ name, entries, pdfUrl, onClose, onPages }: {
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
+      const target = event.target instanceof Element ? event.target : null
+      if ((event.key === 'ArrowLeft' || event.key === 'ArrowRight')
+        && target?.closest('input, textarea, select, [contenteditable="true"]')) return
+      if (event.key === 'Escape' && target?.closest('textarea, [contenteditable="true"]')) return
       if (event.key === 'Escape') { event.preventDefault(); closeRef.current() }
       else if (event.key === 'ArrowRight') { event.preventDefault(); setIndex((i) => Math.min(i + 1, last)) }
       else if (event.key === 'ArrowLeft') { event.preventDefault(); setIndex((i) => Math.max(i - 1, 0)) }
@@ -158,6 +165,7 @@ export function SetlistPlayer({ name, entries, pdfUrl, onClose, onPages }: {
         </label>
       </header>
       <div className={`player-body${showNotesPanel ? ` notes-${notesMode}` : ''}`}>
+        {saveError && <p className="player-message" role="alert">{saveError}</p>}
         <div className="player-main">
           {error ? (
             <p className="player-message" role="alert">{error}</p>
@@ -184,16 +192,20 @@ export function SetlistPlayer({ name, entries, pdfUrl, onClose, onPages }: {
             <div className="player-cue">
               <span className="setlist-marker" aria-hidden="true">{PauseIcon}</span>
               <h3>{current.title}</h3>
-              {current.comment
-                ? <Markdown className="player-note" text={current.comment} />
+              {current.comment || editable
+                ? <SetlistComment comment={current.comment} title={current.title} disabled={!editable}
+                    className="player-note"
+                    onSave={(value) => onSaveComment?.(current.id, value)} />
                 : <p>No notes for this slot.</p>}
             </div>
           )}
         </div>
-        {showNotesPanel && notes && (
+        {showNotesPanel && (
           <aside className="player-side" aria-label="Tune notes">
             <span className="player-side-title">Notes</span>
-            <Markdown className="player-note" text={notes} />
+            <SetlistComment comment={notes} title={current.title} disabled={!editable}
+              className="player-note"
+              onSave={(value) => onSaveComment?.(current.id, value)} />
           </aside>
         )}
       </div>
@@ -202,7 +214,9 @@ export function SetlistPlayer({ name, entries, pdfUrl, onClose, onPages }: {
         <div className="player-current">
           <strong>{current.title}</strong>
           {current.composers && <span>{current.composers}{[current.catalogueNumber, current.subtitle].filter(Boolean).length ? ` · ${[current.catalogueNumber, current.subtitle].filter(Boolean).join(' · ')}` : ''}</span>}
-          {showFooterNotes && notes && <Markdown className="player-comment" text={notes} />}
+          {showFooterNotes && (notes || editable) && <SetlistComment comment={notes} title={current.title} disabled={!editable}
+            className="player-comment"
+            onSave={(value) => onSaveComment?.(current.id, value)} />}
         </div>
         <button type="button" className="btn primary player-step" aria-label="Next tune" title="Next tune (→)" disabled={index === last} onClick={() => go(index + 1)}>Next {ChevronRightIcon}</button>
       </footer>

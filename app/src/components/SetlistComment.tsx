@@ -12,11 +12,12 @@ function autosize(field: HTMLTextAreaElement) {
  * editor. Blur or Cmd/Ctrl+Enter saves, Escape reverts. Saving is delegated so the
  * page keeps its single error-handling path.
  */
-export function SetlistComment({ comment, title, disabled, onSave }: {
+export function SetlistComment({ comment, title, disabled, onSave, className }: {
   comment: string | null
   title: string
   disabled: boolean
   onSave: (value: string | null) => void
+  className?: string
 }) {
   const [editing, setEditing] = useState(false)
   const fieldRef = useRef<HTMLTextAreaElement | null>(null)
@@ -39,7 +40,7 @@ export function SetlistComment({ comment, title, disabled, onSave }: {
 
   if (editing) {
     return (
-      <textarea ref={fieldRef} className="setlist-comment" aria-label={`Comment for ${title}`}
+      <textarea ref={fieldRef} className={`setlist-comment${className ? ` ${className}` : ''}`} aria-label={`Comment for ${title}`}
         defaultValue={comment ?? ''}
         onChange={(event) => autosize(event.currentTarget)} onBlur={commit}
         onKeyDown={(event) => {
@@ -50,9 +51,9 @@ export function SetlistComment({ comment, title, disabled, onSave }: {
   }
 
   if (disabled && !comment) return null
-  if (!comment) return <button type="button" className="setlist-comment-add" aria-label={`Add comment for ${title}`} onClick={() => setEditing(true)}>+ Comment</button>
+  if (!comment) return <button type="button" className={`setlist-comment-add${className ? ` ${className}` : ''}`} aria-label={`Add comment for ${title}`} onClick={() => setEditing(true)}>+ Comment</button>
   return (
-    <div className={`setlist-comment-view${disabled ? ' disabled' : ''}`}
+    <div className={`setlist-comment-view${disabled ? ' disabled' : ''}${className ? ` ${className}` : ''}`}
       onClick={(event) => { if (!disabled && !(event.target as HTMLElement).closest('a')) setEditing(true) }}>
       <Markdown className="setlist-comment-md" text={comment} />
       {!disabled && (

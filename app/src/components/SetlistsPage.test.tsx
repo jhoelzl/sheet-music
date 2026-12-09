@@ -712,6 +712,52 @@ describe('setlists page', () => {
     expect(within(player).getByText('Count in').tagName).toBe('STRONG')
   })
 
+  it('adds and edits comments directly in live mode', async () => {
+    mocks.setlists = [{ id: 's1', name: 'Gig', position: 0, archived_at: null }]
+    mocks.members = [{ id: 'e1', setlist_id: 's1', piece_id: 'p1', position: 0, placeholder: null, comment: null }]
+    const user = userEvent.setup()
+    render(<SetlistsPage lib={lib} />)
+    await screen.findByRole('heading', { name: 'Gig' })
+    await user.click(screen.getByRole('button', { name: 'Play' }))
+    const player = await screen.findByRole('dialog', { name: 'Live mode: Gig' })
+    const notesPosition = within(player).getByRole('combobox', { name: 'Notes position' })
+
+    await user.click(within(player).getByRole('button', { name: 'Add comment for Moanin’' }))
+    const firstEdit = within(player).getByRole('textbox', { name: 'Comment for Moanin’' })
+    await user.type(firstEdit, 'Count in')
+    await user.selectOptions(notesPosition, 'right')
+    await waitFor(() => expect(mocks.members[0].comment).toBe('Count in'))
+    expect(within(player).getByText('Count in')).toBeTruthy()
+
+    await user.click(within(player).getByRole('button', { name: 'Edit comment for Moanin’' }))
+    const secondEdit = within(player).getByRole('textbox', { name: 'Comment for Moanin’' })
+    await user.clear(secondEdit)
+    await user.type(secondEdit, 'Piano solo')
+    await user.selectOptions(notesPosition, 'bottom')
+    await waitFor(() => expect(mocks.members[0].comment).toBe('Piano solo'))
+    expect(within(player).getByText('Piano solo')).toBeTruthy()
+  })
+
+  it('shows comment save failures in live mode without replacing the saved comment', async () => {
+    mocks.setlists = [{ id: 's1', name: 'Gig', position: 0, archived_at: null }]
+    mocks.members = [{ id: 'e1', setlist_id: 's1', piece_id: 'p1', position: 0, placeholder: null, comment: 'Sax solo' }]
+    mocks.fail = 'update'
+    const user = userEvent.setup()
+    render(<SetlistsPage lib={lib} />)
+    await screen.findByRole('heading', { name: 'Gig' })
+    await user.click(screen.getByRole('button', { name: 'Play' }))
+    const player = await screen.findByRole('dialog', { name: 'Live mode: Gig' })
+
+    await user.click(within(player).getByRole('button', { name: 'Edit comment for Moanin’' }))
+    const field = within(player).getByRole('textbox', { name: 'Comment for Moanin’' })
+    await user.clear(field)
+    await user.type(field, 'New note')
+    await user.selectOptions(within(player).getByRole('combobox', { name: 'Notes position' }), 'right')
+
+    expect((await within(player).findByRole('alert')).textContent).toContain('update failed')
+    expect(mocks.members[0].comment).toBe('Sax solo')
+  })
+
   it('moves tune notes to the top, left, right, bottom or hides them', async () => {
     mocks.setlists = [{ id: 's1', name: 'Gig', position: 0, archived_at: null }]
     mocks.members = [{ id: 'e1', setlist_id: 's1', piece_id: 'p1', position: 0, placeholder: null, comment: 'Solo on the **bridge**' }]
