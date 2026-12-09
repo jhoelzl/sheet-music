@@ -51,7 +51,7 @@ function AuthenticatedContent({ page, isIOS, onLessonDirty, userId, settingsStat
       <Toasts lib={lib} />
       <PdfPreview lib={lib} />
       {settingsState.status === 'error' && page !== 'settings' && <div className="error" role="alert">Could not load your settings. Default preferences are in use. Open Settings to retry.</div>}
-      {page === 'composers' ? <ComposersPage lib={lib} /> : page === 'videos' ? <VideosPage defaultRandom={settingsState.settings.video_order === 'random'} /> : page === 'setlists' ? <SetlistsPage lib={lib} /> : page === 'lessons' ? <LessonsPage lib={lib} onDirtyChange={onLessonDirty} /> : page === 'materials' ? <MaterialsPage lib={lib} /> : page === 'settings' ? <SettingsPage lib={lib} settings={settingsState.settings} loadError={settingsState.status === 'error' ? settingsState.message : null} onRetry={retrySettings} onSave={save} /> : <Library lib={lib} isIOS={isIOS} />}
+      {page === 'composers' ? <ComposersPage lib={lib} /> : page === 'videos' ? <VideosPage defaultRandom={settingsState.settings.video_order === 'random'} /> : page === 'setlists' ? <SetlistsPage lib={lib} /> : page === 'lessons' ? <LessonsPage lib={lib} onDirtyChange={onLessonDirty} /> : page === 'materials' ? <MaterialsPage lib={lib} /> : page === 'settings' ? <SettingsPage lib={lib} userId={userId} settings={settingsState.settings} loadError={settingsState.status === 'error' ? settingsState.message : null} onRetry={retrySettings} onSave={save} /> : <Library lib={lib} isIOS={isIOS} />}
     </>
   )
 }
