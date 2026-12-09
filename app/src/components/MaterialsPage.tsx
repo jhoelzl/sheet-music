@@ -12,6 +12,8 @@ import { DeleteButton } from './DeleteButton'
 import { DocumentInput } from './DocumentInput'
 import { UploadStatus } from './UploadStatus'
 import { EditIcon } from './icons'
+import { useOfflinePins } from '../lib/offlineFiles'
+import { OfflineBadge } from './OfflineBadge'
 
 type LessonMaterial = { lesson_id: string; material_id: string }
 type MaterialsLibrary = Pick<Library, 'openMaterialPdf' | 'cleanupFiles'>
@@ -23,6 +25,7 @@ const MATERIAL_SORTS: { value: MaterialSort; label: string }[] = [
 ]
 
 export function MaterialsPage({ lib }: { lib: MaterialsLibrary }) {
+  const { stored: offlineFiles } = useOfflinePins()
   const [materials, setMaterials] = useState<TeachingMaterial[]>([])
   const [groups, setGroups] = useState<LessonGroup[]>([])
   const [lessons, setLessons] = useState<Lesson[]>([])
@@ -332,8 +335,10 @@ export function MaterialsPage({ lib }: { lib: MaterialsLibrary }) {
                           {materialError && <p className="material-rename-error" role="alert">{materialError}</p>}
                         </form>
                       ) : <button type="button" className="link" onClick={() => openMaterial(material, visibleMaterials)}>{material.title}</button>}
+                      {offlineFiles.has(material.pdf_path) && <OfflineBadge />}
                       <TagInput tags={material.tags} suggestions={materialTags} label={`Tags for ${material.title}`} disabled={busy || Boolean(materialDraft)} onChange={(tags) => saveMaterialTags(material, tags)} />
                     </div>
+                    {offlineFiles.has(material.pdf_path) && <details className="offline-storage-details"><summary>Offline storage details</summary><span>IndexedDB key: {material.pdf_path}</span></details>}
                     {groups.length > 0 && <div className="material-groups" role="group" aria-label={`Groups for ${material.title}`}>
                       <span className="material-groups-label">Shared with:</span>
                       {groups.map((group) => {

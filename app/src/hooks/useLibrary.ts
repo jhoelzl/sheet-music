@@ -19,7 +19,7 @@ import { DEFAULT_USER_SETTINGS } from '../lib/userSettings'
 import { pieceSecondaryText } from '../lib/pieces'
 import type { UserSettings } from '../lib/userSettings'
 import { isOffline } from '../lib/connectivity'
-import { offlineFileUrl } from '../lib/offlineFiles'
+import { offlineFileUrl, useOfflinePins } from '../lib/offlineFiles'
 import { useUrlEnum, useUrlOptional, useUrlString } from './useUrlState'
 
 export type Toast = { id: number; message: string; kind: 'error' | 'info'; undo?: () => void; actionLabel?: string }
@@ -64,6 +64,7 @@ async function resolveFileUrl(path: string): Promise<string> {
 }
 
 export function useLibrary(defaults: UserSettings = DEFAULT_USER_SETTINGS, userId?: string) {
+  const { stored: offlineFiles } = useOfflinePins()
   const viewStorageKey = userId ? `sm:view:${userId}` : 'sm:view'
   const [composers, setComposers] = useState<Composer[]>([])
   const [composersLoaded, setComposersLoaded] = useState(false)
@@ -793,7 +794,7 @@ export function useLibrary(defaults: UserSettings = DEFAULT_USER_SETTINGS, userI
 
   return {
     // data
-    composers, pieces, logs, toasts, preview, browseScores, browseMaterials, visible, flat, tableRows, allTags, allScoreTags, filterTags, practicedToday,
+    composers, pieces, logs, toasts, preview, browseScores, browseMaterials, visible, flat, tableRows, allTags, allScoreTags, filterTags, practicedToday, offlineFiles,
     // ui state
     sort, setSort, view, setView, tableCompact, setTableCompact, tableHiddenColumns, toggleTableColumn, resetTableColumns, tableSort, sortBy, panel, setPanel, openLink, setOpenLink, uploadingId, savingScoreIds, hiddenIds,
     editingId, setEditingId, draftTitle, setDraftTitle, editingComposerId, setEditingComposerId, draftComposer, setDraftComposer,

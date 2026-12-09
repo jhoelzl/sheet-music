@@ -7,6 +7,7 @@ import type { UserSettings } from '../lib/userSettings'
 import { isOffline } from '../lib/connectivity'
 import { removeSetlistOffline, useOfflinePins } from '../lib/offlineFiles'
 import { ALL_OFFLINE_PIN, saveEverythingOffline } from '../lib/offlineAll'
+import { ensureOfflineShell } from '../lib/serviceWorker'
 
 export function SettingsPage({ lib, userId, settings, loadError, onRetry, onSave }: {
   lib: Library
@@ -30,6 +31,7 @@ export function SettingsPage({ lib, userId, settings, loadError, onRetry, onSave
     setOfflineMessage('')
     setOfflineProgress({ done: 0, total: 0 })
     try {
+      await ensureOfflineShell()
       const { pin, failed } = await saveEverythingOffline(userId, (done, total) => setOfflineProgress({ done, total }))
       setOfflineMessage(`Saved ${pin.paths.length} files (${(pin.bytes / 1048576).toFixed(1)} MB) for offline use.${failed ? ` ${failed} could not be downloaded.` : ''}`)
     } catch (reason) {
@@ -125,6 +127,7 @@ export function SettingsPage({ lib, userId, settings, loadError, onRetry, onSave
     <section className="settings-section">
       <h3>Offline data</h3>
       <p>Save all your library data, scores and teaching materials on this device so everything can be read without a connection. Videos still need a connection.</p>
+      <p>Files are stored in this app's browser storage (IndexedDB database <code>sheet-music-offline</code>, store <code>files</code>), not in an accessible folder. The app shell is stored separately in the browser's service worker cache. iOS does not expose a stable file path for these stores.</p>
       {everything && !offlineProgress && <p className="settings-message" role="status">Saved {everything.paths.length} files · {(everything.bytes / 1048576).toFixed(1)} MB · {new Date(everything.savedAt).toLocaleString()}</p>}
       <button type="button" className="btn" disabled={Boolean(offlineProgress) || isOffline()} onClick={() => void saveEverything()}>
         {offlineProgress ? (offlineProgress.total ? `Saving ${offlineProgress.done}/${offlineProgress.total}…` : 'Saving…') : everything ? 'Update offline data' : 'Save everything for offline'}

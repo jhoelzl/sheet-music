@@ -6,12 +6,15 @@ import { EditIcon, OpenIcon } from './icons'
 import { DeleteButton } from './DeleteButton'
 import { AddToSetlists } from './AddToSetlists'
 import { pieceSecondaryText } from '../lib/pieces'
+import { OfflineBadge } from './OfflineBadge'
 
 type Props = { lib: Library; p: Piece }
 
-export function ScoreCount({ lib, p }: Props) {
-  const count = lib.scoresOf(p).length
-  return <span className="piece-score-count">{count} {count === 1 ? 'score' : 'scores'}</span>
+export function ScoreCount({ lib, p }: { lib: Pick<Library, 'scoresOf' | 'offlineFiles'>; p: Piece }) {
+  const scores = lib.scoresOf(p)
+  const count = scores.length
+  const saved = scores.filter((score) => lib.offlineFiles.has(score.pdf_path)).length
+  return <span className="piece-score-count">{count} {count === 1 ? 'score' : 'scores'} {saved > 0 && <OfflineBadge label={`${saved} of ${count} ${count === 1 ? 'score' : 'scores'} available offline`} />}</span>
 }
 
 export function PieceTitle({ lib, p }: Props) {

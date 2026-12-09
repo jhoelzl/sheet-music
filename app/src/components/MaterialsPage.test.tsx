@@ -1,7 +1,9 @@
+import 'fake-indexeddb/auto'
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { MaterialsPage } from './MaterialsPage'
+import { removeSetlistOffline, saveSetlistOffline } from '../lib/offlineFiles'
 
 type Row = Record<string, unknown>
 const mocks = vi.hoisted(() => ({
@@ -91,6 +93,22 @@ describe('materials', () => {
     vi.spyOn(window, 'confirm').mockReturnValue(true)
   })
   afterEach(() => { cleanup(); vi.useRealTimers(); vi.restoreAllMocks(); vi.clearAllMocks(); vi.unstubAllGlobals() })
+
+  it('shows offline status and the storage key only for saved material', async () => {
+    mocks.tables.sm_teaching_materials = [
+      { id: 'm1', title: 'Scales', pdf_path: 'u1/scales.pdf', tags: [] },
+      { id: 'm2', title: 'Chords', pdf_path: 'u1/chords.pdf', tags: [] },
+    ]
+    await saveSetlistOffline('material-test', ['u1/scales.pdf'], async () => new Blob(['score']), () => {})
+    render(<MaterialsPage lib={lib} />)
+    const saved = (await screen.findByRole('button', { name: 'Scales' })).closest('.material-row') as HTMLElement
+    const unsaved = screen.getByRole('button', { name: 'Chords' }).closest('.material-row') as HTMLElement
+    expect(await within(saved).findByRole('img', { name: 'Available offline' })).toBeTruthy()
+    expect(within(saved).getByText('IndexedDB key: u1/scales.pdf')).toBeTruthy()
+    expect(within(unsaved).queryByRole('img', { name: 'Available offline' })).toBeNull()
+    await act(() => removeSetlistOffline('material-test'))
+    await waitFor(() => expect(within(saved).queryByRole('img', { name: 'Available offline' })).toBeNull())
+  })
 
   it('lists materials with their tags, groups and referencing lessons', async () => {
     mocks.tables.sm_lesson_groups = [{ id: 'g1', teacher_name: 'Alex', instrument: 'guitar' }]

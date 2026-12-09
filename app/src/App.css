@@ -871,3 +871,6 @@ button.tag:hover, button.tag.on { border-color: var(--accent-strong); background
 
 .offline-banner { background: #fff4d6; color: #5a4300; text-align: center; padding: 6px 12px; font-size: 0.9rem; border-bottom: 1px solid #e6cf8a; }
 .setlist-offline-note { margin: 4px 0; font-size: 0.9rem; color: var(--muted, #666); }
+.offline-badge { display: inline-flex; vertical-align: middle; color: #22a060; }
+.offline-storage-details { font-size: 0.8rem; overflow-wrap: anywhere; }
+.offline-storage-details summary { cursor: pointer; }

@@ -82,7 +82,7 @@ export default function App() {
   }, [page, lessonDirty])
   const isIOS = Capacitor.getPlatform() === 'ios'
   const offline = useOffline()
-  useEffect(() => { registerServiceWorker() }, [])
+  useEffect(() => { void registerServiceWorker().catch((error: unknown) => console.warn('Offline support is unavailable', error)) }, [])
   const session = auth.status === 'ready' ? auth.session : null
   const userSettings = useUserSettings(session?.user.id ?? null)
   useTheme(userSettings.state.settings.theme)
