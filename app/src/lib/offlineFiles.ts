@@ -46,23 +46,25 @@ function forgetBlobUrl(path: string) {
 export async function saveSetlistOffline(
   setlistId: string,
   paths: string[],
-  download: (path: string) => Promise<Blob>,
+  download: (path: string) => Promise<Blob | null>,
   onProgress: (done: number, total: number) => void,
 ): Promise<OfflinePin> {
+  // Files that cannot be downloaded are skipped rather than failing the whole save.
   const unique = [...new Set(paths)]
   let bytes = 0
   let done = 0
+  const stored: string[] = []
   onProgress(0, unique.length)
   for (const path of unique) {
     let blob = await offlineGet<Blob>('files', path)
     if (!blob) {
-      blob = await download(path)
-      await offlinePut('files', path, blob)
+      blob = await download(path) ?? undefined
+      if (blob) await offlinePut('files', path, blob)
     }
-    bytes += blob.size
+    if (blob) { bytes += blob.size; stored.push(path) }
     onProgress(++done, unique.length)
   }
-  const pin: OfflinePin = { paths: unique, bytes, savedAt: new Date().toISOString() }
+  const pin: OfflinePin = { paths: stored, bytes, savedAt: new Date().toISOString() }
   await offlinePut('meta', PINS_KEY, { ...await getPins(), [setlistId]: pin })
   changed()
   return pin

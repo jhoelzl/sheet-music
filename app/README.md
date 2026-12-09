@@ -123,3 +123,5 @@ The app shell is cached by a service worker (production builds), and library dat
 To play a gig offline, open the setlist while online and tap **Save for offline**. This stores every score of the setlist (all alternatives per tune) on the device. **Remove offline copy** frees the space. Saved data is cleared on sign-out. Videos (YouTube) need a connection.
 
 On iOS, service workers require app-bound domains: `WKAppBoundDomains` in `Info.plist` and `limitsNavigationsToAppBoundDomains` in `capacitor.config.ts`. Reinstall the native app after changing them.
+
+**Settings → Offline data → Save everything for offline** caches all library data and downloads every score and teaching material; **Update offline data** fetches only what is new.

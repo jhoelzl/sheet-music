@@ -4,9 +4,13 @@ import type { Library } from '../hooks/useLibrary'
 import { INSTRUMENTS } from '../lib/instruments'
 import { FILTERS, SORTS, VIEWS } from '../lib/sorting'
 import type { UserSettings } from '../lib/userSettings'
+import { isOffline } from '../lib/connectivity'
+import { removeSetlistOffline, useOfflinePins } from '../lib/offlineFiles'
+import { ALL_OFFLINE_PIN, saveEverythingOffline } from '../lib/offlineAll'
 
-export function SettingsPage({ lib, settings, loadError, onRetry, onSave }: {
+export function SettingsPage({ lib, userId, settings, loadError, onRetry, onSave }: {
   lib: Library
+  userId: string
   settings: UserSettings
   loadError: string | null
   onRetry: () => void
@@ -15,6 +19,25 @@ export function SettingsPage({ lib, settings, loadError, onRetry, onSave }: {
   const [draft, setDraft] = useState(settings)
   const [saving, setSaving] = useState(false)
   const savingRef = useRef(false)
+  const { pins } = useOfflinePins()
+  const everything = pins[ALL_OFFLINE_PIN]
+  const [offlineProgress, setOfflineProgress] = useState<{ done: number; total: number } | null>(null)
+  const [offlineMessage, setOfflineMessage] = useState('')
+  const [offlineError, setOfflineError] = useState('')
+  const saveEverything = async () => {
+    if (offlineProgress) return
+    setOfflineError('')
+    setOfflineMessage('')
+    setOfflineProgress({ done: 0, total: 0 })
+    try {
+      const { pin, failed } = await saveEverythingOffline(userId, (done, total) => setOfflineProgress({ done, total }))
+      setOfflineMessage(`Saved ${pin.paths.length} files (${(pin.bytes / 1048576).toFixed(1)} MB) for offline use.${failed ? ` ${failed} could not be downloaded.` : ''}`)
+    } catch (reason) {
+      setOfflineError(reason instanceof Error ? reason.message : 'Could not save offline data.')
+    } finally {
+      setOfflineProgress(null)
+    }
+  }
   const [message, setMessage] = useState('')
   const [error, setError] = useState('')
   const change = <K extends keyof UserSettings>(key: K, value: UserSettings[K]) => {
@@ -98,6 +121,17 @@ export function SettingsPage({ lib, settings, loadError, onRetry, onSave }: {
       <h3>Backup</h3>
       <p>Download your data and scores as a zip file.</p>
       <button type="button" className="btn" disabled={lib.backingUp} onClick={() => void lib.backup()}>{lib.backingUp ? 'Preparing…' : 'Download backup'}</button>
+    </section>
+    <section className="settings-section">
+      <h3>Offline data</h3>
+      <p>Save all your library data, scores and teaching materials on this device so everything can be read without a connection. Videos still need a connection.</p>
+      {everything && !offlineProgress && <p className="settings-message" role="status">Saved {everything.paths.length} files · {(everything.bytes / 1048576).toFixed(1)} MB · {new Date(everything.savedAt).toLocaleString()}</p>}
+      <button type="button" className="btn" disabled={Boolean(offlineProgress) || isOffline()} onClick={() => void saveEverything()}>
+        {offlineProgress ? (offlineProgress.total ? `Saving ${offlineProgress.done}/${offlineProgress.total}…` : 'Saving…') : everything ? 'Update offline data' : 'Save everything for offline'}
+      </button>
+      {everything && !offlineProgress && <button type="button" className="link" onClick={() => void removeSetlistOffline(ALL_OFFLINE_PIN)}>Remove offline data</button>}
+      {offlineMessage && <p className="settings-message" role="status">{offlineMessage}</p>}
+      {offlineError && <p className="error" role="alert">Could not save offline data: {offlineError}</p>}
     </section>
   </div>
 }
