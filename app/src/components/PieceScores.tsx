@@ -9,6 +9,7 @@ import { DeleteButton } from './DeleteButton'
 import { DocumentInput } from './DocumentInput'
 import { ScoreTags } from './ScoreTags'
 import { UploadStatus } from './UploadStatus'
+import { OfflineBadge } from './OfflineBadge'
 
 /** The piece's scores: one row per PDF, each with its own key and tags. */
 export function PieceScores({ lib, p }: { lib: Library; p: Piece }) {
@@ -100,7 +101,7 @@ export function PieceScores({ lib, p }: { lib: Library; p: Piece }) {
             <div className="score-row-heading">
               <span className="score-row-icon" aria-hidden="true">{PdfIcon}</span>
               <div className="score-row-title">
-                <strong>Score {index + 1}</strong>
+                <strong>Score {index + 1} {lib.offlineFiles.has(score.pdf_path) && <OfflineBadge />}</strong>
                 <span>Saved{score.pdf_pages ? ` · ${score.pdf_pages} ${score.pdf_pages === 1 ? 'page' : 'pages'}` : ''}</span>
               </div>
               <div className="score-row-actions">
@@ -116,6 +117,7 @@ export function PieceScores({ lib, p }: { lib: Library; p: Piece }) {
                   disabled={lib.savingScoreIds.has(score.id) || lib.uploadingId === p.id}
                   onChange={(value) => lib.updateScore(p, score, { musical_key: value || null })} />
               </div>
+              {lib.offlineFiles.has(score.pdf_path) && <details className="offline-storage-details"><summary>Offline storage details</summary><span>IndexedDB key: {score.pdf_path}</span></details>}
               <div className="score-field"><span>Tags</span>
                 <ScoreTags label={`Tags for score ${index + 1} of ${p.title}`} tags={score.tags} suggestions={lib.allScoreTags}
                   disabled={lib.savingScoreIds.has(score.id) || lib.uploadingId === p.id} onChange={(next) => lib.updateScore(p, score, { tags: next })} />

@@ -19,9 +19,9 @@ instead of bundling the references into the app:
 op run --env-file=.env -- npm run ios:sync
 ```
 
-The iOS app loads the deployed GitHub Pages site on every launch (bypassing the
-local cache), so web updates appear without reinstalling and an internet
-connection is required to start. Native or Capacitor config changes still need a
+The iOS app loads the deployed GitHub Pages site. Once its offline service worker
+has installed, it can also start from the cached app shell without a connection.
+Web updates appear without reinstalling; native or Capacitor config changes need a
 rebuild. The first launch after switching from the bundled app may require
 signing in again because the storage origin differs. Capacitor documents
 `server.url` as a live-reload feature, so this is not an officially supported
@@ -125,3 +125,5 @@ To play a gig offline, open the setlist while online and tap **Save for offline*
 On iOS, service workers require app-bound domains: `WKAppBoundDomains` in `Info.plist` and `limitsNavigationsToAppBoundDomains` in `capacitor.config.ts`. Reinstall the native app after changing them.
 
 **Settings → Offline data → Save everything for offline** caches all library data and downloads every score and teaching material; **Update offline data** fetches only what is new.
+
+Scores and materials are stored as blobs in the WebView's IndexedDB database `sheet-music-offline`, object store `files`. Their storage keys are shown in each saved item's offline storage details; these keys are not filesystem paths. The app shell uses browser Cache Storage. iOS does not expose a stable user-accessible path to these stores. The download icon indicates which files are actually stored on the current device; a library piece can have only some of its scores available.

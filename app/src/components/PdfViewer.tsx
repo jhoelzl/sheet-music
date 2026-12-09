@@ -103,6 +103,7 @@ export function PdfViewer({ url, onLoad }: { url: string; onLoad: (pages: number
     let active = true
     let task: PDFDocumentLoadingTask | undefined
     let objectUrl: string | undefined
+    let localBytes: Uint8Array<ArrayBuffer> | undefined
     const controller = new AbortController()
     void (async () => {
       try {
@@ -111,7 +112,13 @@ export function PdfViewer({ url, onLoad }: { url: string; onLoad: (pages: number
         if (!active) return
         pdfjs.GlobalWorkerOptions.workerSrc = worker.default
         const wasmUrl = new URL(`${import.meta.env.BASE_URL}pdfjs-wasm/`, document.baseURI).href
-        task = pdfjs.getDocument({ url, wasmUrl })
+        if (url.startsWith('blob:')) {
+          const response = await fetch(url, { signal: controller.signal })
+          if (!response.ok) throw new Error(`Score request failed (${response.status})`)
+          localBytes = new Uint8Array(await response.arrayBuffer())
+          if (!active) return
+        }
+        task = pdfjs.getDocument(localBytes ? { data: localBytes.slice(), wasmUrl } : { url, wasmUrl })
         const loaded = await task.promise
         if (active) {
           setDoc(loaded)
@@ -121,9 +128,9 @@ export function PdfViewer({ url, onLoad }: { url: string; onLoad: (pages: number
         if (!active) return
         if (reason instanceof Error && reason.name === 'InvalidPDFException') {
           try {
-            const response = await fetch(url, { signal: controller.signal })
-            if (!response.ok) throw new Error(`Score request failed (${response.status})`)
-            const bytes = new Uint8Array(await response.arrayBuffer())
+            const response = localBytes ? null : await fetch(url, { signal: controller.signal })
+            if (response && !response.ok) throw new Error(`Score request failed (${response.status})`)
+            const bytes = localBytes ?? new Uint8Array(await response!.arrayBuffer())
             const type = scoreImageType(bytes)
             if (!type) throw new Error('The score is neither a supported image nor a valid PDF')
             if (!active) return

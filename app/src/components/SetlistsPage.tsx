@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { isOffline } from '../lib/connectivity'
 import { removeSetlistOffline, saveSetlistOffline, useOfflinePins } from '../lib/offlineFiles'
+import { ensureOfflineShell } from '../lib/serviceWorker'
+import { OfflineBadge } from './OfflineBadge'
 import type { FormEvent, PointerEvent as ReactPointerEvent } from 'react'
 import type { Library } from '../hooks/useLibrary'
 import { scoresOf } from '../hooks/useLibrary'
@@ -509,6 +511,7 @@ export function SetlistsPage({ lib }: { lib: LibraryData }) {
     setError('')
     setOfflineProgress({ done: 0, total: offlinePaths.length })
     try {
+      await ensureOfflineShell()
       await saveSetlistOffline(selected.id, offlinePaths, async (path) => {
         const { data, error: downloadError } = await supabase.storage.from(PDF_STORAGE_BUCKET).download(path)
         if (downloadError || !data) throw new Error(downloadError?.message ?? 'A score could not be downloaded.')
@@ -738,6 +741,7 @@ export function SetlistsPage({ lib }: { lib: LibraryData }) {
                         {piece ? <span className="setlist-number">{number}</span> : <span className="setlist-marker" aria-hidden="true">{PauseIcon}</span>}
                         <span className="setlist-piece-copy">
                           <strong>{title}</strong>
+                          {chosenScore && stored.has(chosenScore.pdf_path) && <OfflineBadge label="Selected score available offline" />}
                           {piece ? <>
                             {pieceSecondaryText(piece) && <span>{pieceSecondaryText(piece)}</span>}
                             <small>{lib.composerNamesOf(piece)}{piece.musical_key ? ` · ${piece.musical_key}` : ''}</small>

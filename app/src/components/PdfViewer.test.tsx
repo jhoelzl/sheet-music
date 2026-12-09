@@ -91,6 +91,33 @@ describe('PDF viewer', () => {
     expect(log).toHaveBeenCalled()
   })
 
+  it('passes saved score bytes directly to PDF.js instead of loading the blob as a network URL', async () => {
+    vi.stubGlobal('ResizeObserver', class { observe() {} disconnect() {} })
+    vi.stubGlobal('IntersectionObserver', class { observe() {} disconnect() {} })
+    const bytes = new Uint8Array([37, 80, 68, 70])
+    vi.stubGlobal('fetch', vi.fn(async () => ({ ok: true, arrayBuffer: async () => bytes.buffer })))
+    render(<PdfViewer url="blob:https://example.test/score" onLoad={vi.fn()} />)
+    await waitFor(() => expect(mocks.getDocument).toHaveBeenCalledWith({
+      data: bytes,
+      wasmUrl: new URL(`${import.meta.env.BASE_URL}pdfjs-wasm/`, document.baseURI).href,
+    }))
+  })
+
+  it('displays saved image bytes when PDF.js rejects them', async () => {
+    vi.stubGlobal('ResizeObserver', class { observe() {} disconnect() {} })
+    vi.stubGlobal('URL', Object.assign(class extends URL {}, { createObjectURL: vi.fn(() => 'blob:image'), revokeObjectURL: vi.fn() }))
+    const bytes = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 0, 16])
+    const fetchScore = vi.fn(async () => ({ ok: true, arrayBuffer: async () => bytes.buffer }))
+    vi.stubGlobal('fetch', fetchScore)
+    mocks.getDocument.mockReturnValueOnce({
+      promise: Promise.reject(Object.assign(new Error('Invalid PDF'), { name: 'InvalidPDFException' })),
+      destroy: mocks.destroy,
+    })
+    render(<PdfViewer url="blob:https://example.test/score" onLoad={vi.fn()} />)
+    expect(await screen.findByRole('img', { name: 'Sheet music' })).toBeTruthy()
+    expect(fetchScore).toHaveBeenCalledOnce()
+  })
+
   it('displays a JPEG even when its URL and response type say PDF', async () => {
     vi.stubGlobal('ResizeObserver', class { observe() {} disconnect() {} })
     const createObjectURL = vi.fn((_blob: Blob) => 'blob:score')
