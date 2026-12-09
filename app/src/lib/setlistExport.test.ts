@@ -8,7 +8,7 @@ const setlist: SetlistExport = {
   date: '2026-12-10',
   time: '19:30:00',
   entries: [
-    { title: 'Moanin’', details: 'Bobby Timmons', comment: '**Intro**\n- Guitar\n- Piano', placeholder: false },
+    { title: 'Moanin’', details: 'Bobby Timmons · Key: F minor', comment: '**Intro**\n- Guitar\n- Piano', placeholder: false },
     { title: 'Break', details: '', comment: 'Announce the band', placeholder: true },
     { title: '你好', details: '', comment: null, placeholder: false },
   ],
@@ -20,7 +20,7 @@ describe('setlist export', () => {
   it('preserves order, placeholder notes, numbering and Markdown formatting', () => {
     expect(setlistMarkdown(setlist)).toBe(
       '# Gig \\#1\n\n2026-12-10 · 19:30\n\n' +
-      '## 1. Moanin’\n\nBobby Timmons\n\n> **Intro**\n> - Guitar\n> - Piano\n\n' +
+      '## 1. Moanin’\n\nBobby Timmons · Key: F minor\n\n> **Intro**\n> - Guitar\n> - Piano\n\n' +
       '## Break (placeholder)\n\n> Announce the band\n\n' +
       '## 2. 你好\n\n',
     )
@@ -46,6 +46,7 @@ describe('setlist export', () => {
     expect((await PDFDocument.load(pdf)).getPageCount()).toBeGreaterThan(1)
     const drawn = fillText.mock.calls.map(([text]) => String(text))
     expect(drawn).toContain('1. Moanin’')
+    expect(drawn).toContain('Bobby Timmons · Key: F minor')
     expect(drawn).toContain('Break (placeholder)')
     expect(drawn).toContain('Announce the band')
     expect(drawn).toContain('2. 你好')

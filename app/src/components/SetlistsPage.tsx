@@ -446,7 +446,9 @@ export function SetlistsPage({ lib }: { lib: LibraryData }) {
   let tuneNumber = 0
   const orderedRows = visibleRows.map(({ entry, index }) => {
     const piece = entry.piece_id ? lib.pieces.find((item) => item.id === entry.piece_id) ?? null : null
-    return { entry, index, piece, number: piece ? ++tuneNumber : null }
+    const scores = piece ? scoresOf(piece) : []
+    const chosenScore = scores.find((score) => score.id === entry.score_id) ?? scores[0] ?? null
+    return { entry, index, piece, chosenScore, number: piece ? ++tuneNumber : null }
   })
   const playerEntries: PlayerEntry[] = orderedRows.map(({ entry, piece }) => ({
     id: entry.id,
@@ -472,9 +474,9 @@ export function SetlistsPage({ lib }: { lib: LibraryData }) {
       name: selected.name,
       date: selected.event_date,
       time: selected.event_time,
-      entries: orderedRows.map(({ entry, piece }) => ({
+      entries: orderedRows.map(({ entry, piece, chosenScore }) => ({
         title: piece?.title ?? entry.placeholder ?? '',
-        details: piece ? [pieceSecondaryText(piece), lib.composerNamesOf(piece)].filter(Boolean).join(' · ') : '',
+        details: piece ? [pieceSecondaryText(piece), lib.composerNamesOf(piece), chosenScore?.musical_key ? `Key: ${chosenScore.musical_key}` : ''].filter(Boolean).join(' · ') : '',
         comment: entry.comment,
         placeholder: !piece,
       })),
@@ -634,7 +636,7 @@ export function SetlistsPage({ lib }: { lib: LibraryData }) {
                 </div>
               )}
               <ol className="setlist-order" aria-label="Tune order" ref={listRef}>
-                {orderedRows.map(({ entry, index, piece, number }, row) => {
+                {orderedRows.map(({ entry, index, piece, chosenScore, number }, row) => {
                   const title = piece?.title ?? entry.placeholder ?? ''
                   const dragging = drag?.fromRow === row
                   const transform = !drag ? undefined
@@ -645,7 +647,6 @@ export function SetlistsPage({ lib }: { lib: LibraryData }) {
                   const classes = [dragging ? 'dragging' : '', piece ? '' : 'placeholder'].filter(Boolean).join(' ')
                   const showingDetails = Boolean(piece) && openDetails === entry.id
                   const scoreOptions = piece ? scoresOf(piece) : []
-                  const chosenScore = scoreOptions.find((score) => score.id === entry.score_id) ?? scoreOptions[0] ?? null
                   return (
                     <li key={entry.id} className={classes || undefined} style={transform ? { transform } : undefined}>
                       <div className="setlist-row-main">
