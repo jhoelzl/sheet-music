@@ -69,6 +69,7 @@ to add it to active setlists. Already-added setlists appear as chips, and new
 entries are appended.
 Setlists and memberships load once when the library opens and refresh when
 you return to it. Archived setlists must be restored before they can be edited.
+The setlist menu starts collapsed; expand it to select, create or reorder setlists.
 When playing a setlist, linked videos are shown when a tune has no score attached.
 Use **Export PDF** or **Export Markdown** on a setlist to download its ordered
 tunes, selected score keys, placeholders and notes without the score files.

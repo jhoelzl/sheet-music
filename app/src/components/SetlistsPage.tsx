@@ -37,6 +37,7 @@ export function SetlistsPage({ lib }: { lib: LibraryData }) {
   const [creating, setCreating] = useState(false)
   const [schedule, setSchedule] = useState<{ date: string; time: string } | null>(null)
   const [showActivity, setShowActivity] = useState(false)
+  const [setlistMenuOpen, setSetlistMenuOpen] = useState(false)
   const [rename, setRename] = useState<string | null>(null)
   const [placeholder, setPlaceholder] = useState('')
   const [error, setError] = useState('')
@@ -538,38 +539,45 @@ export function SetlistsPage({ lib }: { lib: LibraryData }) {
             }} />
         </div>}
       </section>}
-      <div className="setlist-layout">
+      <div className={`setlist-layout${setlistMenuOpen ? '' : ' is-collapsed'}`}>
         <aside className="setlist-sidebar" aria-label="Your setlists">
           <div className="setlist-sidebar-header">
-            <h3>Setlists {activeSetlists.length > 0 && <span className="count">{activeSetlists.length}</span>}</h3>
-            <button type="button" className="link" aria-expanded={creating} aria-controls={creating ? 'new-setlist-form' : undefined}
+            <button type="button" className="setlist-menu-toggle" aria-label="Setlists menu" aria-expanded={setlistMenuOpen}
+              aria-controls="setlist-menu-content" onClick={() => setSetlistMenuOpen((current) => !current)}>
+              <span>Setlists</span>
+              {setlistMenuOpen && activeSetlists.length > 0 && <span className="count">{activeSetlists.length}</span>}
+              <span aria-hidden="true">{setlistMenuOpen ? '‹' : '›'}</span>
+            </button>
+            <button type="button" className="link" hidden={!setlistMenuOpen} aria-expanded={creating} aria-controls={creating ? 'new-setlist-form' : undefined}
               disabled={loading || loadFailed || busy} onClick={() => setCreating((current) => !current)}>
               {creating ? 'Close' : 'New setlist'}
             </button>
           </div>
-          {loading && <p className="muted">Loading setlists…</p>}
-          {!loading && !setlists.length && <p className="muted">Create a setlist to start choosing tunes.</p>}
-          <div className="setlist-tabs">
-            {activeSetlists.map((setlist, index) => setlistRow(setlist, index, true))}
-            {!loading && !activeSetlists.length && archivedSetlists.length > 0 && <p className="muted">No active setlists.</p>}
-          </div>
-          {archivedSetlists.length > 0 && (
-            <div className="setlist-archived-group">
-              <button type="button" className="link setlist-archived-toggle" aria-expanded={showArchived} disabled={busy}
-                onClick={() => setShowArchived((current) => !current)}>{ArchiveIcon} Archived ({archivedSetlists.length})</button>
-              {showArchived && <div className="setlist-tabs">{archivedSetlists.map((setlist, index) => setlistRow(setlist, index, false))}</div>}
+          <div id="setlist-menu-content" hidden={!setlistMenuOpen}>
+            {loading && <p className="muted">Loading setlists…</p>}
+            {!loading && !setlists.length && <p className="muted">Create a setlist to start choosing tunes.</p>}
+            <div className="setlist-tabs">
+              {activeSetlists.map((setlist, index) => setlistRow(setlist, index, true))}
+              {!loading && !activeSetlists.length && archivedSetlists.length > 0 && <p className="muted">No active setlists.</p>}
             </div>
-          )}
-          {creating && (
-            <form id="new-setlist-form" className="setlist-create" onSubmit={createSetlist}>
-              <label>Setlist name<input aria-label="Setlist name" placeholder="Friday jam session" value={name} onChange={(event) => setName(event.target.value)} required autoFocus /></label>
-              <div className="setlist-create-schedule">
-                <label>Date (optional)<input type="date" aria-label="New setlist date" value={newDate} disabled={busy} onChange={(event) => { setNewDate(event.target.value); if (!event.target.value) setNewTime('') }} /></label>
-                <label>Time (optional)<input type="time" aria-label="New setlist time" value={newTime} disabled={busy || !newDate} onChange={(event) => setNewTime(event.target.value)} /></label>
+            {archivedSetlists.length > 0 && (
+              <div className="setlist-archived-group">
+                <button type="button" className="link setlist-archived-toggle" aria-expanded={showArchived} disabled={busy}
+                  onClick={() => setShowArchived((current) => !current)}>{ArchiveIcon} Archived ({archivedSetlists.length})</button>
+                {showArchived && <div className="setlist-tabs">{archivedSetlists.map((setlist, index) => setlistRow(setlist, index, false))}</div>}
               </div>
-              <button type="submit" className="btn primary setlist-create-submit" disabled={busy || loading}>Create setlist</button>
-            </form>
-          )}
+            )}
+            {creating && (
+              <form id="new-setlist-form" className="setlist-create" onSubmit={createSetlist}>
+                <label>Setlist name<input aria-label="Setlist name" placeholder="Friday jam session" value={name} onChange={(event) => setName(event.target.value)} required autoFocus /></label>
+                <div className="setlist-create-schedule">
+                  <label>Date (optional)<input type="date" aria-label="New setlist date" value={newDate} disabled={busy} onChange={(event) => { setNewDate(event.target.value); if (!event.target.value) setNewTime('') }} /></label>
+                  <label>Time (optional)<input type="time" aria-label="New setlist time" value={newTime} disabled={busy || !newDate} onChange={(event) => setNewTime(event.target.value)} /></label>
+                </div>
+                <button type="submit" className="btn primary setlist-create-submit" disabled={busy || loading}>Create setlist</button>
+              </form>
+            )}
+          </div>
         </aside>
         <section className="setlist-editor" aria-label="Setlist contents">
           {!selected ? (
