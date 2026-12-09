@@ -78,6 +78,7 @@ When no score is selected, the first score's key is used. PDF pages use rendered
 text images to preserve the device's fonts; Markdown notes retain their formatting.
 In the iOS app, exports open the share sheet, where you can choose **Save to Files**.
 This requires an iOS app build with the file sharing plugin.
+**Export scores (ZIP)** bundles the selected score PDF of every tune (first score when none is selected), numbered in setlist order; placeholders are skipped.
 
 PDFs and existing image scores open in a full-screen viewer over the library.
 Pages and images fit the available width and can be scrolled; use **Library**

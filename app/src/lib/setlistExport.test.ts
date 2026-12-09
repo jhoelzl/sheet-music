@@ -1,6 +1,6 @@
 import { PDFDocument } from 'pdf-lib'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { createSetlistPdf, downloadSetlistMarkdown, downloadSetlistPdf, setlistMarkdown } from './setlistExport'
+import { createSetlistPdf, downloadSetlistMarkdown, downloadSetlistScores, downloadSetlistPdf, setlistMarkdown } from './setlistExport'
 import type { SetlistExport } from './setlistExport'
 import * as exportFiles from './exportFile'
 
@@ -68,5 +68,26 @@ describe('setlist export', () => {
   it('reports an unavailable PDF renderer', async () => {
     vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null)
     await expect(createSetlistPdf(setlist)).rejects.toThrow('This device could not prepare the PDF.')
+  })
+})
+
+describe('setlist score export', () => {
+  it('zips the chosen PDFs in setlist order and reports missing ones', async () => {
+    const share = vi.spyOn(exportFiles, 'exportFile').mockResolvedValue()
+    const result = await downloadSetlistScores('Gig #1', [
+      { title: 'Moanin’', pdfPath: 'a.pdf' },
+      { title: 'Gone', pdfPath: 'gone.pdf' },
+      { title: 'A/B', pdfPath: 'b.pdf' },
+    ], async (path) => path === 'gone.pdf' ? null : new Blob([path]))
+    expect(result).toEqual({ included: 2, missing: 1 })
+    const [blob, name] = share.mock.calls[0]
+    expect(name).toBe('Gig #1 scores.zip')
+    const text = new TextDecoder().decode(await blob.arrayBuffer())
+    expect(text).toContain('01 - Moanin’.pdf')
+    expect(text).toContain('03 - A B.pdf')
+  })
+
+  it('fails when nothing can be included', async () => {
+    await expect(downloadSetlistScores('x', [{ title: 'T', pdfPath: null }], async () => null)).rejects.toThrow('No score PDFs')
   })
 })

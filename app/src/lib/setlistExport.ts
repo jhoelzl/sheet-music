@@ -1,4 +1,6 @@
 import { exportFile } from './exportFile'
+import { createZip } from './zip'
+import type { ZipEntry } from './zip'
 
 export type SetlistExport = {
   name: string
@@ -116,4 +118,31 @@ export async function createSetlistPdf(setlist: SetlistExport): Promise<Uint8Arr
 export async function downloadSetlistPdf(setlist: SetlistExport): Promise<void> {
   const bytes = await createSetlistPdf(setlist)
   await exportFile(new Blob([new Uint8Array(bytes)], { type: 'application/pdf' }), filename(setlist.name, 'pdf'))
+}
+
+export type SetlistScoreFile = { title: string; pdfPath: string | null }
+
+function zipName(value: string): string {
+  return Array.from(value, (char) => char.charCodeAt(0) < 32 ? ' ' : char).join('')
+    .replace(/[\\/:*?"<>|]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 80) || 'score'
+}
+
+/** Bundles the chosen score PDF of every tune, numbered in setlist order. Returns how many files could not be included. */
+export async function downloadSetlistScores(
+  name: string,
+  files: SetlistScoreFile[],
+  fetchPdf: (path: string) => Promise<Blob | null>,
+): Promise<{ included: number; missing: number }> {
+  const entries: ZipEntry[] = []
+  let missing = 0
+  for (const [index, file] of files.entries()) {
+    if (!file.pdfPath) { missing++; continue }
+    const blob = await fetchPdf(file.pdfPath)
+    if (!blob) { missing++; continue }
+    const prefix = String(index + 1).padStart(2, '0')
+    entries.push({ name: `${prefix} - ${zipName(file.title)}.pdf`, data: new Uint8Array(await blob.arrayBuffer()) })
+  }
+  if (!entries.length) throw new Error('No score PDFs are available to export.')
+  await exportFile(createZip(entries), filename(`${name} scores`, 'zip'))
+  return { included: entries.length, missing }
 }

@@ -4,12 +4,13 @@ import type { Library } from '../hooks/useLibrary'
 import { scoresOf } from '../hooks/useLibrary'
 import { useUrlEnum, useUrlOptional } from '../hooks/useUrlState'
 import { supabase } from '../supabase'
+import { PDF_STORAGE_BUCKET } from '../config'
 import { dropIndex, moveItem } from '../lib/reorder'
 import { confirmDelete } from '../lib/confirmDelete'
 import { todayISO } from '../lib/dates'
 import { scoreLabel } from '../lib/scores'
 import { pieceSecondaryText } from '../lib/pieces'
-import { downloadSetlistMarkdown, downloadSetlistPdf } from '../lib/setlistExport'
+import { downloadSetlistMarkdown, downloadSetlistPdf, downloadSetlistScores } from '../lib/setlistExport'
 import type { SetlistExport } from '../lib/setlistExport'
 import { SetlistComment } from './SetlistComment'
 import { SetlistPlayer } from './SetlistPlayer'
@@ -494,6 +495,29 @@ export function SetlistsPage({ lib }: { lib: LibraryData }) {
     }
   }
 
+  const exportScores = async () => {
+    if (!selected || !entriesReady || exporting) return
+    const tunes = orderedRows.filter(({ piece }) => piece)
+    if (!tunes.length) { setError('This setlist has no tunes with scores to export.'); return }
+    setError('')
+    setExporting(true)
+    try {
+      const { missing } = await downloadSetlistScores(
+        selected.name,
+        tunes.map(({ piece, chosenScore }) => ({ title: piece?.title ?? '', pdfPath: chosenScore?.pdf_path ?? null })),
+        async (path) => {
+          const { data, error } = await supabase.storage.from(PDF_STORAGE_BUCKET).download(path)
+          return error ? null : data
+        },
+      )
+      if (missing) setError(`Scores exported, but ${missing} tune${missing === 1 ? '' : 's'} had no PDF that could be included.`)
+    } catch (reason) {
+      setError(`Could not export scores: ${reason instanceof Error ? reason.message : 'Unknown error'}`)
+    } finally {
+      setExporting(false)
+    }
+  }
+
   const setlistRow = (setlist: Setlist, index: number, moveable: boolean) => {
     const isSelected = setlist.id === selectedId
     const isToday = setlist.event_date === todayISO()
@@ -629,6 +653,7 @@ export function SetlistsPage({ lib }: { lib: LibraryData }) {
                   <button type="button" className="btn primary setlist-play-btn" disabled={!entriesReady || !orderedRows.length} onClick={() => setPlaying(true)}>{PlayIcon} Play</button>
                   <button type="button" className="link" disabled={!entriesReady || exporting} onClick={() => void exportSetlist('pdf')}>Export PDF</button>
                   <button type="button" className="link" disabled={!entriesReady || exporting} onClick={() => void exportSetlist('markdown')}>Export Markdown</button>
+                  <button type="button" className="link" disabled={!entriesReady || exporting} onClick={() => void exportScores()}>Export scores (ZIP)</button>
                   <button type="button" className="link" disabled={busy} onClick={() => duplicateSetlist(selected)}>Duplicate</button>
                   {isArchived
                     ? <button type="button" className="link" disabled={busy} onClick={() => setArchived(selected, false)}>Restore</button>
