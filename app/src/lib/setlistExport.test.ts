@@ -87,6 +87,19 @@ describe('setlist score export', () => {
     expect(text).toContain('03 - A B.pdf')
   })
 
+  it('uses the real file type for image scores', async () => {
+    const share = vi.spyOn(exportFiles, 'exportFile').mockResolvedValue()
+    const png = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0])
+    const jpg = new Uint8Array([0xff, 0xd8, 0xff, 0])
+    await downloadSetlistScores('x', [
+      { title: 'Leaves', pdfPath: 'p' }, { title: 'Bells', pdfPath: 'j' }, { title: 'Doc', pdfPath: 'd' },
+    ], async (path) => new Blob([path === 'p' ? png : path === 'j' ? jpg : '%PDF-1.7']))
+    const text = new TextDecoder().decode(await share.mock.calls[0][0].arrayBuffer())
+    expect(text).toContain('01 - Leaves.png')
+    expect(text).toContain('02 - Bells.jpg')
+    expect(text).toContain('03 - Doc.pdf')
+  })
+
   it('fails when nothing can be included', async () => {
     await expect(downloadSetlistScores('x', [{ title: 'T', pdfPath: null }], async () => null)).rejects.toThrow('No score PDFs')
   })

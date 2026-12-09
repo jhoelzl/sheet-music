@@ -1,4 +1,5 @@
 import { exportFile } from './exportFile'
+import { scoreImageType } from './scoreImage'
 import { createZip } from './zip'
 import type { ZipEntry } from './zip'
 
@@ -127,7 +128,14 @@ function zipName(value: string): string {
     .replace(/[\\/:*?"<>|]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 80) || 'score'
 }
 
-/** Bundles the chosen score PDF of every tune, numbered in setlist order. Returns how many files could not be included. */
+const imageExtensions: Record<string, string> = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/gif': 'gif', 'image/webp': 'webp', 'image/bmp': 'bmp', 'image/avif': 'avif', 'image/heic': 'heic' }
+
+function scoreExtension(bytes: Uint8Array): string {
+  const type = scoreImageType(bytes)
+  return (type && imageExtensions[type]) || 'pdf'
+}
+
+/** Bundles the chosen score file (PDF or image) of every tune, numbered in setlist order. Returns how many files could not be included. */
 export async function downloadSetlistScores(
   name: string,
   files: SetlistScoreFile[],
@@ -140,7 +148,8 @@ export async function downloadSetlistScores(
     const blob = await fetchPdf(file.pdfPath)
     if (!blob) { missing++; continue }
     const prefix = String(index + 1).padStart(2, '0')
-    entries.push({ name: `${prefix} - ${zipName(file.title)}.pdf`, data: new Uint8Array(await blob.arrayBuffer()) })
+    const data = new Uint8Array(await blob.arrayBuffer())
+    entries.push({ name: `${prefix} - ${zipName(file.title)}.${scoreExtension(data)}`, data })
   }
   if (!entries.length) throw new Error('No score PDFs are available to export.')
   await exportFile(createZip(entries), filename(`${name} scores`, 'zip'))
