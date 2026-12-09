@@ -30,6 +30,7 @@ export function DocumentInput({ label, file, disabled, onChange, onProcessingCha
   const [processing, setProcessing] = useState(false)
   const [error, setError] = useState('')
   const camera = useRef<HTMLInputElement>(null)
+  const library = useRef<HTMLInputElement>(null)
   const pdfInput = useRef<HTMLInputElement>(null)
   const active = useRef(false)
   const processingRef = useRef(false)
@@ -96,6 +97,20 @@ export function DocumentInput({ label, file, disabled, onChange, onProcessingCha
         const selected = event.target.files?.[0]
         event.target.value = ''
         if (selected) void updatePhotos(async () => [...photos, await preparePhoto(selected)])
+      }} />
+    <button type="button" className="btn" disabled={locked} onClick={() => {
+      if (file && !photos.length && !window.confirm('Replace the selected PDF with photos from your library?')) return
+      library.current?.click()
+    }}>Choose from Photos</button>
+    <input ref={library} type="file" accept="image/*" multiple aria-label="Photo library" hidden disabled={locked}
+      onChange={(event) => {
+        const selected = Array.from(event.target.files ?? [])
+        event.target.value = ''
+        if (selected.length) void updatePhotos(async () => {
+          const prepared: PhotoPage[] = []
+          for (const item of selected) prepared.push(await preparePhoto(item))
+          return [...photos, ...prepared]
+        })
       }} />
     {processing && <span className="muted" role="status">Preparing PDF…</span>}
     {error && <span className="error" role="alert">{error}</span>}
