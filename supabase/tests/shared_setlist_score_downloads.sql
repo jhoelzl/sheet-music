@@ -1,7 +1,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path = public, extensions;
-select plan(11);
+select plan(12);
 
 insert into auth.users (id, aud, role, email)
 values ('00000000-0000-0000-0000-000000000031', 'authenticated', 'authenticated', 'downloads@example.test');
@@ -27,6 +27,8 @@ select set_config('storage.operation', 'storage.object.get_authenticated', true)
 select is(public.sm_shared_setlist('download-test-secret')->'entries'->0->>'score_path', 'private/selected.pdf', 'selected score path is shared');
 select is((select count(*) from storage.objects where bucket_id = 'sheet-music'), 1::bigint, 'only selected file can be downloaded');
 select is((select name from storage.objects where bucket_id = 'sheet-music'), 'private/selected.pdf', 'selected file is authorized');
+select set_config('storage.operation', 'object.get_authenticated_info', true);
+select is((select name from storage.objects where bucket_id = 'sheet-music'), 'private/selected.pdf', 'hosted lookup operation is authorized');
 select set_config('storage.operation', 'storage.object.list', true);
 select is((select count(*) from storage.objects where bucket_id = 'sheet-music'), 0::bigint, 'share does not authorize listing');
 select set_config('storage.operation', 'storage.object.sign', true);
