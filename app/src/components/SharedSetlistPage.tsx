@@ -26,6 +26,7 @@ export function SharedSetlistPage({ token }: { token: string }) {
   const [exporting, setExporting] = useState(false)
   const [playing, setPlaying] = useState(false)
   const [view, setView] = useState<'list' | 'history' | 'export'>('list')
+  const [changedNotice, setChangedNotice] = useState(false)
   const [savedAt, setSavedAt] = useState<string | null>(null)
   const busyRef = useRef(false)
   const listRef = useRef<HTMLOListElement>(null)
@@ -76,6 +77,24 @@ export function SharedSetlistPage({ token }: { token: string }) {
   }, [token, fetchScore])
 
   useEffect(() => { void load() }, [load])
+
+  // Poll for edits made by others; the shared client is anonymous, so there is no realtime channel.
+  const listJson = useRef('')
+  useEffect(() => { listJson.current = list ? JSON.stringify(list) : '' }, [list])
+  useEffect(() => {
+    const timer = window.setInterval(() => {
+      if (document.visibilityState === 'hidden' || busyRef.current || !listJson.current) return
+      void (async () => {
+        const { data, error: failure } = await sharedStorageClient(token).rpc('sm_shared_setlist', { share_token: token })
+        if (failure || busyRef.current || JSON.stringify(data) === listJson.current) return
+        setList(data as SharedList)
+        setSavedAt(null)
+        setChangedNotice(true)
+        void saveSharedList(token, data as SharedList)
+      })()
+    }, 15000)
+    return () => window.clearInterval(timer)
+  }, [token])
 
   const edit = async (args: { action: string; entry_id?: string; other_id?: string; value?: string | null }) => {
     if (busyRef.current) return false
@@ -178,6 +197,12 @@ export function SharedSetlistPage({ token }: { token: string }) {
           <button type="button" role="tab" aria-selected={view === 'history'} disabled={savedAt !== null} onClick={() => setView('history')}>History</button>
           <button type="button" role="tab" aria-selected={view === 'export'} onClick={() => setView('export')}>Export</button>
         </div>
+        {changedNotice && (
+          <p className="shared-setlist-changed" role="status">
+            The setlist was changed by someone else and has been updated.{' '}
+            <button type="button" className="link" onClick={() => setChangedNotice(false)}>Dismiss</button>
+          </p>
+        )}
         {view === 'export' && (
           <p className="shared-setlist-exports">
             <button type="button" className="link" disabled={exporting || !list.entries.length} onClick={() => void exportSetlist('pdf')}>Export PDF</button>{' '}
@@ -213,6 +238,8 @@ export function SharedSetlistPage({ token }: { token: string }) {
                 onClick={() => void edit({ action: 'swap', entry_id: entry.id, other_id: list.entries[index - 1].id })}>↑</button>
               <button type="button" className="link" aria-label={`Move ${entry.title} down`} disabled={busy || list.archived || index === list.entries.length - 1}
                 onClick={() => void edit({ action: 'swap', entry_id: entry.id, other_id: list.entries[index + 1].id })}>↓</button>
+              <button type="button" className="link" aria-label={`Remove ${entry.title}`} disabled={busy || list.archived}
+                onClick={() => { if (window.confirm(`Remove "${entry.title}" from the setlist? You can undo this in History.`)) void edit({ action: 'remove', entry_id: entry.id }) }}>Remove</button>
               <SetlistComment title={entry.title} comment={entry.comment} disabled={busy || list.archived}
                 onSave={(value) => void edit({ action: 'comment', entry_id: entry.id, value })} />
             </li>
