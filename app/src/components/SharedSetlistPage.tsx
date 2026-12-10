@@ -5,6 +5,10 @@ import { PDF_STORAGE_BUCKET } from '../config'
 import { exportFile } from '../lib/exportFile'
 import { scoreExtension } from '../lib/setlistExport'
 import { SetlistComment } from './SetlistComment'
+import { SetlistPlayer } from './SetlistPlayer'
+import type { PlayerEntry } from './SetlistPlayer'
+import type { Piece, PieceScore } from '../supabase'
+import { PlayIcon } from './icons'
 
 type Entry = { id: string; title: string; comment: string | null; musical_key: string | null; score_path: string | null }
 type SharedList = { name: string; archived: boolean; entries: Entry[] }
@@ -15,7 +19,23 @@ export function SharedSetlistPage({ token }: { token: string }) {
   const [busy, setBusy] = useState(false)
   const [placeholder, setPlaceholder] = useState('')
   const [downloading, setDownloading] = useState<string | null>(null)
+  const [playing, setPlaying] = useState(false)
   const busyRef = useRef(false)
+  const objectUrls = useRef(new Map<string, string>())
+  useEffect(() => {
+    const urls = objectUrls.current
+    return () => { urls.forEach((url) => URL.revokeObjectURL(url)); urls.clear() }
+  }, [])
+  const scoreUrl = useCallback(async (score: PieceScore) => {
+    const cached = objectUrls.current.get(score.pdf_path)
+    if (cached) return cached
+    const { data, error: failure } = await sharedStorageClient(token).storage.from(PDF_STORAGE_BUCKET).download(score.pdf_path)
+    if (failure) throw failure
+    if (!data) throw new Error('The score could not be opened.')
+    const url = URL.createObjectURL(data)
+    objectUrls.current.set(score.pdf_path, url)
+    return url
+  }, [token])
   const load = useCallback(async () => {
     const { data, error: failure } = await supabase.rpc('sm_shared_setlist', { share_token: token })
     if (failure) { setError(failure.message); return false }
@@ -61,6 +81,16 @@ export function SharedSetlistPage({ token }: { token: string }) {
     } finally { setDownloading(null) }
   }
 
+  const playerEntries: PlayerEntry[] = (list?.entries ?? []).map((entry) => {
+    const score: PieceScore | null = entry.score_path ? {
+      id: entry.id, piece_id: entry.id, pdf_path: entry.score_path, pdf_pages: null, musical_key: entry.musical_key,
+      tags: [], instrument: null, lead_sheet: false, position: 0,
+    } : null
+    const piece = score ? { id: entry.id, composer_id: '', title: entry.title, scores: [score], instruments: [], pdf_path: score.pdf_path,
+      play_progress: 0, difficulty: null, rating: null, notes: null } as Piece : null
+    return { id: entry.id, title: entry.title, subtitle: null, catalogueNumber: null, composers: '', comment: entry.comment, piece, scoreId: entry.id }
+  })
+
   return (
     <section className="panel shared-setlist">
       <h2>{list?.name ?? 'Shared setlist'}</h2>
@@ -85,12 +115,19 @@ export function SharedSetlistPage({ token }: { token: string }) {
             </li>
           ))}
         </ol>
+        <button type="button" className="btn primary" disabled={!list.entries.length} onClick={() => setPlaying(true)}>{PlayIcon} Play</button>
         <form onSubmit={addPlaceholder}>
           <label>Placeholder<input value={placeholder} onChange={(event) => setPlaceholder(event.target.value)} /></label>{' '}
           <button type="submit" className="btn" disabled={busy || list.archived || !placeholder.trim()}>Add placeholder</button>
         </form>
         <button type="button" className="link" disabled={busy} onClick={() => void load()}>Refresh</button>
       </>}
+      {playing && list && (
+        <SetlistPlayer name={list.name} entries={playerEntries} pdfUrl={scoreUrl}
+          editable={!list.archived} saveError={error}
+          onSaveComment={(entryId, value) => void edit({ action: 'comment', entry_id: entryId, value })}
+          onClose={() => setPlaying(false)} />
+      )}
     </section>
   )
 }
