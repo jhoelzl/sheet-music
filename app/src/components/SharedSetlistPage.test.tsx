@@ -147,12 +147,25 @@ describe('shared setlist', () => {
       ? { data: { name: 'Gig', archived: false, entries: [{ id: 'a', title: 'Tune', comment: 'Solo', musical_key: 'C major' }] }, error: null }
       : { data: null, error: null })
     render(<SharedSetlistPage token="secret" />)
-    await user.click(await screen.findByRole('button', { name: 'Export Markdown' }))
+    await user.click(await screen.findByRole('tab', { name: 'Export' }))
+    await user.click(screen.getByRole('button', { name: 'Export Markdown' }))
     await waitFor(() => expect(exportFile).toHaveBeenCalledWith(expect.any(Blob), 'Gig.md'))
     const text = await (exportFile.mock.calls[0][0] as Blob).text()
     expect(text).toContain('## 1. Tune')
     expect(text).toContain('C major')
     expect(text).toContain('> Solo')
+  })
+
+  it('exports all scores as a ZIP from the Export tab', async () => {
+    const user = userEvent.setup()
+    rpc.mockImplementation(async (name: string) => name === 'sm_shared_setlist'
+      ? { data: { name: 'Gig', archived: false, entries: [{ id: 'a', title: 'Tune', comment: '', score_path: 'p/a.pdf' }] }, error: null }
+      : { data: null, error: null })
+    download.mockResolvedValue({ data: new Blob(['%PDF-1.4']), error: null })
+    render(<SharedSetlistPage token="secret" />)
+    await user.click(await screen.findByRole('tab', { name: 'Export' }))
+    await user.click(screen.getByRole('button', { name: 'Export scores (ZIP)' }))
+    await waitFor(() => expect(exportFile).toHaveBeenCalledWith(expect.any(Blob), 'Gig scores.zip'))
   })
 
   it('lists changes in a history tab and rolls back to before a change', async () => {

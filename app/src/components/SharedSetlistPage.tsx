@@ -5,7 +5,7 @@ import { isConnectionFailure, loadSharedFile, loadSharedList, saveSharedFile, sa
 import { sharedStorageClient } from '../supabase'
 import { PDF_STORAGE_BUCKET } from '../config'
 import { exportFile } from '../lib/exportFile'
-import { downloadSetlistMarkdown, downloadSetlistPdf, scoreExtension } from '../lib/setlistExport'
+import { downloadSetlistMarkdown, downloadSetlistPdf, downloadSetlistScores, scoreExtension } from '../lib/setlistExport'
 import { SetlistComment } from './SetlistComment'
 import { SharedSetlistHistory } from './SharedSetlistHistory'
 import { SetlistPlayer } from './SetlistPlayer'
@@ -25,7 +25,7 @@ export function SharedSetlistPage({ token }: { token: string }) {
   const [downloading, setDownloading] = useState<string | null>(null)
   const [exporting, setExporting] = useState(false)
   const [playing, setPlaying] = useState(false)
-  const [view, setView] = useState<'list' | 'history'>('list')
+  const [view, setView] = useState<'list' | 'history' | 'export'>('list')
   const [savedAt, setSavedAt] = useState<string | null>(null)
   const busyRef = useRef(false)
   const listRef = useRef<HTMLOListElement>(null)
@@ -120,6 +120,23 @@ export function SharedSetlistPage({ token }: { token: string }) {
     } finally { setExporting(false) }
   }
 
+  const exportScores = async () => {
+    if (!list || exporting) return
+    const tunes = list.entries.filter((entry) => !entry.is_placeholder)
+    setExporting(true)
+    setError('')
+    try {
+      const { missing } = await downloadSetlistScores(
+        list.name,
+        tunes.map((entry) => ({ title: entry.title, pdfPath: entry.score_path })),
+        async (path) => { try { return await fetchScore(path) } catch { return null } },
+      )
+      if (missing) setError(`Scores exported, but ${missing} tune${missing === 1 ? '' : 's'} had no PDF that could be included.`)
+    } catch (reason) {
+      setError(`Could not export scores: ${reason instanceof Error ? reason.message : 'Unknown error'}`)
+    } finally { setExporting(false) }
+  }
+
   const download = async (entry: Entry) => {
     if (!entry.score_path || downloading) return
     setDownloading(entry.id)
@@ -159,14 +176,18 @@ export function SharedSetlistPage({ token }: { token: string }) {
         <div className="shared-tabs" role="tablist">
           <button type="button" role="tab" aria-selected={view === 'list'} onClick={() => setView('list')}>Setlist</button>
           <button type="button" role="tab" aria-selected={view === 'history'} disabled={savedAt !== null} onClick={() => setView('history')}>History</button>
+          <button type="button" role="tab" aria-selected={view === 'export'} onClick={() => setView('export')}>Export</button>
         </div>
+        {view === 'export' && (
+          <p className="shared-setlist-exports">
+            <button type="button" className="link" disabled={exporting || !list.entries.length} onClick={() => void exportSetlist('pdf')}>Export PDF</button>{' '}
+            <button type="button" className="link" disabled={exporting || !list.entries.length} onClick={() => void exportSetlist('markdown')}>Export Markdown</button>{' '}
+            <button type="button" className="link" disabled={exporting || !list.entries.some((entry) => entry.score_path)} onClick={() => void exportScores()}>Export scores (ZIP)</button>
+          </p>
+        )}
         {view === 'history' && <SharedSetlistHistory token={token} disabled={list.archived || busy}
           onRestored={async () => { if (await load()) setView('list') }} />}
         {view === 'list' && <>
-        <p className="shared-setlist-exports">
-          <button type="button" className="link" disabled={exporting || !list.entries.length} onClick={() => void exportSetlist('pdf')}>Export PDF</button>{' '}
-          <button type="button" className="link" disabled={exporting || !list.entries.length} onClick={() => void exportSetlist('markdown')}>Export Markdown</button>
-        </p>
         {list.archived && <p>This setlist is archived and cannot be edited.</p>}
         <ol className="shared-setlist-entries" ref={listRef}>
           {list.entries.map((entry, index) => (
