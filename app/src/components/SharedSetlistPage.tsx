@@ -5,7 +5,7 @@ import { isConnectionFailure, loadSharedFile, loadSharedList, saveSharedFile, sa
 import { sharedStorageClient } from '../supabase'
 import { PDF_STORAGE_BUCKET } from '../config'
 import { exportFile } from '../lib/exportFile'
-import { scoreExtension } from '../lib/setlistExport'
+import { downloadSetlistMarkdown, downloadSetlistPdf, scoreExtension } from '../lib/setlistExport'
 import { SetlistComment } from './SetlistComment'
 import { SharedSetlistHistory } from './SharedSetlistHistory'
 import { SetlistPlayer } from './SetlistPlayer'
@@ -23,6 +23,7 @@ export function SharedSetlistPage({ token }: { token: string }) {
   const [busy, setBusy] = useState(false)
   const [placeholder, setPlaceholder] = useState('')
   const [downloading, setDownloading] = useState<string | null>(null)
+  const [exporting, setExporting] = useState(false)
   const [playing, setPlaying] = useState(false)
   const [view, setView] = useState<'list' | 'history'>('list')
   const [savedAt, setSavedAt] = useState<string | null>(null)
@@ -103,6 +104,22 @@ export function SharedSetlistPage({ token }: { token: string }) {
     void edit({ action: 'placeholder', value: placeholder }).then((success) => { if (success) setPlaceholder('') })
   }
 
+  const exportSetlist = async (format: 'pdf' | 'markdown') => {
+    if (!list || exporting) return
+    const data = {
+      name: list.name, date: null, time: null,
+      entries: list.entries.map((entry) => ({ title: entry.title, details: entry.musical_key ?? '', comment: entry.comment, placeholder: Boolean(entry.is_placeholder) })),
+    }
+    setExporting(true)
+    setError('')
+    try {
+      if (format === 'pdf') await downloadSetlistPdf(data)
+      else await downloadSetlistMarkdown(data)
+    } catch (reason) {
+      setError(`Could not export setlist: ${reason instanceof Error ? reason.message : 'Unknown error'}`)
+    } finally { setExporting(false) }
+  }
+
   const download = async (entry: Entry) => {
     if (!entry.score_path || downloading) return
     setDownloading(entry.id)
@@ -146,6 +163,10 @@ export function SharedSetlistPage({ token }: { token: string }) {
         {view === 'history' && <SharedSetlistHistory token={token} disabled={list.archived || busy}
           onRestored={async () => { if (await load()) setView('list') }} />}
         {view === 'list' && <>
+        <p className="shared-setlist-exports">
+          <button type="button" className="link" disabled={exporting || !list.entries.length} onClick={() => void exportSetlist('pdf')}>Export PDF</button>{' '}
+          <button type="button" className="link" disabled={exporting || !list.entries.length} onClick={() => void exportSetlist('markdown')}>Export Markdown</button>
+        </p>
         {list.archived && <p>This setlist is archived and cannot be edited.</p>}
         <ol className="shared-setlist-entries" ref={listRef}>
           {list.entries.map((entry, index) => (

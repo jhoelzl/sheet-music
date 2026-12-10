@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { SharedSetlistPage } from './SharedSetlistPage'
@@ -139,6 +139,20 @@ describe('shared setlist', () => {
     handle.focus()
     await user.keyboard('{ArrowDown}')
     expect(rpc).toHaveBeenCalledWith('sm_shared_setlist_edit', expect.objectContaining({ action: 'move', entry_id: 'a', value: '1' }))
+  })
+
+  it('exports the setlist as Markdown', async () => {
+    const user = userEvent.setup()
+    rpc.mockImplementation(async (name: string) => name === 'sm_shared_setlist'
+      ? { data: { name: 'Gig', archived: false, entries: [{ id: 'a', title: 'Tune', comment: 'Solo', musical_key: 'C major' }] }, error: null }
+      : { data: null, error: null })
+    render(<SharedSetlistPage token="secret" />)
+    await user.click(await screen.findByRole('button', { name: 'Export Markdown' }))
+    await waitFor(() => expect(exportFile).toHaveBeenCalledWith(expect.any(Blob), 'Gig.md'))
+    const text = await (exportFile.mock.calls[0][0] as Blob).text()
+    expect(text).toContain('## 1. Tune')
+    expect(text).toContain('C major')
+    expect(text).toContain('> Solo')
   })
 
   it('lists changes in a history tab and rolls back to before a change', async () => {
