@@ -1,7 +1,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path = public, extensions;
-select plan(15);
+select plan(19);
 
 insert into auth.users (id, aud, role, email) values
   ('00000000-0000-0000-0000-000000000021', 'authenticated', 'authenticated', 'history-owner@example.test');
@@ -48,6 +48,14 @@ select throws_ok($$select public.sm_shared_setlist_edit('history-secret', 'renam
 select throws_ok($$select public.sm_shared_setlist_edit('history-secret', 'rename', null, null, ' ')$$, 'P0001', 'Placeholder is required', 'empty name rejected');
 select public.sm_shared_setlist_restore('history-secret', (public.sm_shared_setlist_history('history-secret')->0->>'id')::bigint);
 select is((select e->>'title' from jsonb_array_elements(public.sm_shared_setlist('history-secret')->'entries') e where (e->>'is_placeholder')::boolean), 'Encore', 'rollback restores the old name');
+
+-- Moving an entry to a position is one history entry and can be rolled back.
+select public.sm_shared_setlist_edit('history-secret', 'move', '60000000-0000-0000-0000-000000000021', null, '0');
+select is(public.sm_shared_setlist('history-secret')->'entries'->0->>'id', '60000000-0000-0000-0000-000000000021', 'entry moved to the requested position');
+select is(public.sm_shared_setlist_history('history-secret')->0->'detail'->>'to', '1', 'move is recorded with its target');
+select throws_ok($$select public.sm_shared_setlist_edit('history-secret', 'move', '60000000-0000-0000-0000-000000000021', null, '9')$$, 'P0001', 'Invalid position', 'out-of-range position rejected');
+select public.sm_shared_setlist_restore('history-secret', (public.sm_shared_setlist_history('history-secret')->0->>'id')::bigint);
+select is(public.sm_shared_setlist('history-secret')->'entries'->1->>'id', '60000000-0000-0000-0000-000000000021', 'rollback restores the order');
 
 select * from finish();
 rollback;

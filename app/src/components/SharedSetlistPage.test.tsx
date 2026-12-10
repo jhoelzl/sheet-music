@@ -128,6 +128,19 @@ describe('shared setlist', () => {
     expect(rpc).toHaveBeenCalledWith('sm_shared_setlist_edit', expect.objectContaining({ action: 'rename', entry_id: 'a', value: 'Announcements' }))
   })
 
+  it('moves an entry to a new position with the reorder handle keys', async () => {
+    const user = userEvent.setup()
+    rpc.mockImplementation(async (name: string) => name === 'sm_shared_setlist'
+      ? { data: { name: 'Gig', archived: false, entries: [
+        { id: 'a', title: 'One', comment: null }, { id: 'b', title: 'Two', comment: null }] }, error: null }
+      : { data: null, error: null })
+    render(<SharedSetlistPage token="secret" />)
+    const handle = await screen.findByRole('button', { name: 'Reorder One' })
+    handle.focus()
+    await user.keyboard('{ArrowDown}')
+    expect(rpc).toHaveBeenCalledWith('sm_shared_setlist_edit', expect.objectContaining({ action: 'move', entry_id: 'a', value: '1' }))
+  })
+
   it('lists changes in a history tab and rolls back to before a change', async () => {
     const user = userEvent.setup()
     vi.spyOn(window, 'confirm').mockReturnValue(true)

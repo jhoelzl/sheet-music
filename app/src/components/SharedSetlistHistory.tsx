@@ -73,6 +73,17 @@ function Description({ action, detail }: Change) {
     )
   }
   if (action === 'placeholder') return <Summary text="Placeholder added" title={detail.title} />
+  if (action === 'move') {
+    return (
+      <>
+        <Summary text="Order changed" />
+        <div className="diff" role="group" aria-label="Changes">
+          <DiffLine sign="-" parts={[{ text: `${detail.from}. ${detail.title}`, changed: false }]} />
+          <DiffLine sign="+" parts={[{ text: `${detail.to}. ${detail.title}`, changed: false }]} />
+        </div>
+      </>
+    )
+  }
   if (action === 'swap') {
     return (
       <>
