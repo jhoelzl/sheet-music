@@ -11,7 +11,8 @@ import { SharedSetlistHistory } from './SharedSetlistHistory'
 import { SetlistPlayer } from './SetlistPlayer'
 import type { PlayerEntry } from './SetlistPlayer'
 import type { Piece, PieceScore } from '../supabase'
-import { PlayIcon } from './icons'
+import { GripIcon, PlayIcon } from './icons'
+import { useDragReorder } from '../hooks/useDragReorder'
 
 type Entry = { id: string; title: string; is_placeholder?: boolean; comment: string | null; musical_key: string | null; score_path: string | null }
 type SharedList = { name: string; archived: boolean; entries: Entry[] }
@@ -26,6 +27,7 @@ export function SharedSetlistPage({ token }: { token: string }) {
   const [view, setView] = useState<'list' | 'history'>('list')
   const [savedAt, setSavedAt] = useState<string | null>(null)
   const busyRef = useRef(false)
+  const listRef = useRef<HTMLOListElement>(null)
   const objectUrls = useRef(new Map<string, string>())
   useEffect(() => {
     const urls = objectUrls.current
@@ -86,6 +88,15 @@ export function SharedSetlistPage({ token }: { token: string }) {
       return true
     } finally { busyRef.current = false; setBusy(false) }
   }
+  const reorderable = Boolean(list) && !list?.archived && !busy && savedAt === null && (list?.entries.length ?? 0) > 1
+  const dragging = useDragReorder(listRef, reorderable, (from, to) => {
+    const entry = list?.entries[from]
+    if (entry) void edit({ action: 'move', entry_id: entry.id, value: String(to) })
+  })
+  const moveByKey = (index: number, delta: number) => {
+    const entry = list?.entries[index]
+    if (entry && reorderable) void edit({ action: 'move', entry_id: entry.id, value: String(index + delta) })
+  }
   const addPlaceholder = (event: FormEvent) => {
     event.preventDefault()
     if (!placeholder.trim()) return
@@ -136,9 +147,17 @@ export function SharedSetlistPage({ token }: { token: string }) {
           onRestored={async () => { if (await load()) setView('list') }} />}
         {view === 'list' && <>
         {list.archived && <p>This setlist is archived and cannot be edited.</p>}
-        <ol className="shared-setlist-entries">
+        <ol className="shared-setlist-entries" ref={listRef}>
           {list.entries.map((entry, index) => (
-            <li key={entry.id}>
+            <li key={entry.id} className={dragging.draggingRow === index ? 'dragging' : undefined} style={dragging.rowStyle(index)}>
+              <button type="button" className="setlist-drag-handle" aria-label={`Reorder ${entry.title}`} disabled={!reorderable}
+                aria-keyshortcuts="ArrowUp ArrowDown" title="Drag or use arrow keys to reorder"
+                onKeyDown={(event) => {
+                  if (event.key !== 'ArrowUp' && event.key !== 'ArrowDown') return
+                  event.preventDefault()
+                  const target = index + (event.key === 'ArrowUp' ? -1 : 1)
+                  if (target >= 0 && target < list.entries.length) moveByKey(index, target - index)
+                }} {...dragging.handleProps(index)}>{GripIcon}</button>
               <strong>{entry.title}</strong>{' '}
               {entry.is_placeholder && <button type="button" className="link" aria-label={`Rename ${entry.title}`} disabled={busy || list.archived}
                 onClick={() => {
