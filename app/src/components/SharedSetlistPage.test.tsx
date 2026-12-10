@@ -115,6 +115,23 @@ describe('shared setlist', () => {
     expect(within(player).getByText('Tune 2 of 2')).toBeTruthy()
   })
 
+  it('lists changes in a history tab and rolls back to before a change', async () => {
+    const user = userEvent.setup()
+    vi.spyOn(window, 'confirm').mockReturnValue(true)
+    rpc.mockImplementation(async (name: string) => {
+      if (name === 'sm_shared_setlist') return { data: { name: 'Gig', archived: false, entries: [{ id: 'a', title: 'Tune', comment: null }] }, error: null }
+      if (name === 'sm_shared_setlist_history') return { data: [{ id: 7, created_at: '2026-01-01T10:00:00Z', action: 'comment', detail: { title: 'Tune', from: 'Old', to: 'New' } }], error: null }
+      return { data: null, error: null }
+    })
+    render(<SharedSetlistPage token="secret" />)
+    await screen.findByRole('heading', { name: 'Gig' })
+    await user.click(screen.getByRole('tab', { name: 'History' }))
+    expect(await screen.findByText(/Edited the comment on “Tune”: “Old” → “New”/)).toBeTruthy()
+    await user.click(screen.getByRole('button', { name: 'Roll back to before this' }))
+    expect(rpc).toHaveBeenCalledWith('sm_shared_setlist_restore', { share_token: 'secret', history_id: 7 })
+    expect(await screen.findByRole('tab', { name: 'Setlist', selected: true })).toBeTruthy()
+  })
+
   it('creates a link and lets the owner revoke it', async () => {
     const user = userEvent.setup()
     rpc.mockImplementation(async (name: string) => ({ data: name === 'sm_setlist_share_create' ? 'secret' : null, error: null }))

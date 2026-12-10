@@ -7,6 +7,7 @@ import { PDF_STORAGE_BUCKET } from '../config'
 import { exportFile } from '../lib/exportFile'
 import { scoreExtension } from '../lib/setlistExport'
 import { SetlistComment } from './SetlistComment'
+import { SharedSetlistHistory } from './SharedSetlistHistory'
 import { SetlistPlayer } from './SetlistPlayer'
 import type { PlayerEntry } from './SetlistPlayer'
 import type { Piece, PieceScore } from '../supabase'
@@ -22,6 +23,7 @@ export function SharedSetlistPage({ token }: { token: string }) {
   const [placeholder, setPlaceholder] = useState('')
   const [downloading, setDownloading] = useState<string | null>(null)
   const [playing, setPlaying] = useState(false)
+  const [view, setView] = useState<'list' | 'history'>('list')
   const [savedAt, setSavedAt] = useState<string | null>(null)
   const busyRef = useRef(false)
   const objectUrls = useRef(new Map<string, string>())
@@ -126,6 +128,13 @@ export function SharedSetlistPage({ token }: { token: string }) {
       {!list && !error && <p role="status">Loading shared setlist…</p>}
       {list && <>
         {savedAt && <p role="status">Offline – showing the copy saved {new Date(savedAt).toLocaleString()}. Changes need a connection.</p>}
+        <div className="shared-tabs" role="tablist">
+          <button type="button" role="tab" aria-selected={view === 'list'} onClick={() => setView('list')}>Setlist</button>
+          <button type="button" role="tab" aria-selected={view === 'history'} disabled={savedAt !== null} onClick={() => setView('history')}>History</button>
+        </div>
+        {view === 'history' && <SharedSetlistHistory token={token} disabled={list.archived || busy}
+          onRestored={async () => { if (await load()) setView('list') }} />}
+        {view === 'list' && <>
         {list.archived && <p>This setlist is archived and cannot be edited.</p>}
         <ol className="shared-setlist-entries">
           {list.entries.map((entry, index) => (
@@ -148,6 +157,7 @@ export function SharedSetlistPage({ token }: { token: string }) {
           <button type="submit" className="btn" disabled={busy || list.archived || !placeholder.trim()}>Add placeholder</button>
         </form>
         <button type="button" className="link" disabled={busy} onClick={() => void load()}>Refresh</button>
+        </>}
       </>}
       {playing && list && (
         <SetlistPlayer name={list.name} entries={playerEntries} pdfUrl={scoreUrl}
