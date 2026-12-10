@@ -84,6 +84,22 @@ describe('shared setlist', () => {
     expect((await screen.findByRole('alert')).textContent).toContain('Access denied')
   })
 
+  it('plays the setlist and saves notes from the player', async () => {
+    const user = userEvent.setup()
+    rpc.mockImplementation(async (name: string) => name === 'sm_shared_setlist'
+      ? { data: { name: 'Gig', archived: false, entries: [{ id: 'b', title: 'Break', comment: null, score_path: null }] }, error: null }
+      : { data: null, error: null })
+    render(<SharedSetlistPage token="secret" />)
+    await user.click(await screen.findByRole('button', { name: 'Play' }))
+    const player = await screen.findByRole('dialog', { name: 'Live mode: Gig' })
+    await user.click(within(player).getByRole('button', { name: 'Add comment for Break' }))
+    await user.type(within(player).getByRole('textbox', { name: 'Comment for Break' }), 'Drink')
+    await user.tab()
+    expect(rpc).toHaveBeenCalledWith('sm_shared_setlist_edit', { share_token: 'secret', action: 'comment', entry_id: 'b', value: 'Drink' })
+    await user.click(within(player).getByRole('button', { name: /Exit/ }))
+    expect(screen.queryByRole('dialog')).toBeNull()
+  })
+
   it('creates a link and lets the owner revoke it', async () => {
     const user = userEvent.setup()
     rpc.mockImplementation(async (name: string) => ({ data: name === 'sm_setlist_share_create' ? 'secret' : null, error: null }))
