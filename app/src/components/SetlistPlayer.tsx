@@ -95,7 +95,8 @@ export function SetlistPlayer({ name, entries, pdfUrl, onClose, onPages, editabl
     swipeStart.current = null
     if (!current || event.touches.length !== 1 || !(event.target instanceof Element) ||
         (window.visualViewport?.scale ?? 1) > 1) return
-    const scroll = event.target.closest<HTMLElement>('.pdf-scroll')
+    const scroll = event.target.closest<HTMLElement>('.pdf-scroll, .player-cue')
+    if (scroll?.classList.contains('player-cue') && event.target.closest('textarea, input, select, button, a')) return
     if (!scroll || !event.currentTarget.contains(scroll) || scroll.scrollWidth > scroll.clientWidth + 1) return
     const touch = event.touches[0]
     swipeStart.current = { x: touch.clientX, y: touch.clientY, touchId: touch.identifier, entryId: current.id, scoreId, scroll }
