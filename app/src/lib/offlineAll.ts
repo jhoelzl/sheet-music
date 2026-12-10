@@ -2,13 +2,18 @@ import { PDF_STORAGE_BUCKET } from '../config'
 import { supabase } from '../supabase'
 import { saveSetlistOffline } from './offlineFiles'
 import type { OfflinePin } from './offlineFiles'
+import { isOffline } from './connectivity'
+import { OFFLINE_REFRESH_HEADER } from './offlineFetch'
 
 export const ALL_OFFLINE_PIN = '__all__'
 const PAGE_SIZE = 1000
 
-type Fetched<T> = PromiseLike<{ data: T[] | null; error: { message: string } | null }>
+type Fetched<T> = PromiseLike<{ data: T[] | null; error: { message: string } | null }> & {
+  setHeader: (name: string, value: string) => unknown
+  abortSignal: (signal: AbortSignal) => unknown
+}
 
-async function must<T>(query: Fetched<T>): Promise<T[]> {
+async function mustFetch<T>(query: Fetched<T>): Promise<T[]> {
   const { data, error } = await query
   if (error) throw new Error(error.message)
   return data ?? []
@@ -18,8 +23,21 @@ async function must<T>(query: Fetched<T>): Promise<T[]> {
  * Re-runs the queries the app's pages make, so each response lands in the offline cache.
  * The query shapes must match the pages exactly because responses are cached per URL.
  */
-async function refreshDataCache(userId: string): Promise<string[]> {
+async function refreshDataCache(userId: string, signal?: AbortSignal): Promise<string[]> {
   const db = supabase
+  const check = () => {
+    if (signal?.aborted) throw new DOMException('Offline update cancelled.', 'AbortError')
+    if (!navigator.onLine) throw new Error('Offline update paused: no network connection.')
+  }
+  const must = async <T>(query: Fetched<T>): Promise<T[]> => {
+    check()
+    query.setHeader(OFFLINE_REFRESH_HEADER, '1')
+    if (signal) query.abortSignal(signal)
+    const result = await mustFetch(query)
+    check()
+    return result
+  }
+  check()
   await must(db.from('sm_composers').select('*').order('name'))
   await must(db.from('sm_pieces').select('*').order('title'))
   await must(db.from('sm_pieces').select('*'))
@@ -34,15 +52,18 @@ async function refreshDataCache(userId: string): Promise<string[]> {
   const setlists = await must<{ id: string }>(db.from('sm_setlists')
     .select('id, name, position, archived_at, event_date, event_time').order('position').order('created_at'))
   for (const setlist of setlists) {
+    check()
     await must(db.from('sm_setlist_pieces').select('id, piece_id, position, placeholder, comment, score_id')
       .eq('setlist_id', setlist.id).order('position').order('id'))
   }
   for (let offset = 0; ; offset += PAGE_SIZE) {
+    check()
     const rows = await must(db.from('sm_setlists').select('id, name')
       .is('archived_at', null).order('position').order('created_at').order('id').range(offset, offset + PAGE_SIZE - 1))
     if (rows.length < PAGE_SIZE) break
   }
   for (let offset = 0; ; offset += PAGE_SIZE) {
+    check()
     const rows = await must(db.from('sm_setlist_pieces').select('setlist_id, piece_id').order('id').range(offset, offset + PAGE_SIZE - 1))
     if (rows.length < PAGE_SIZE) break
   }
@@ -57,6 +78,8 @@ async function refreshDataCache(userId: string): Promise<string[]> {
   const materials = await must<{ pdf_path: string }>(db.from('sm_teaching_materials')
     .select('id, title, pdf_path, tags, last_opened_at').order('title'))
 
+  check()
+  if (isOffline()) throw new Error('Offline update paused: no network connection.')
   return [...scores, ...materials].map((item) => item.pdf_path).filter(Boolean)
 }
 
@@ -64,11 +87,13 @@ async function refreshDataCache(userId: string): Promise<string[]> {
 export async function saveEverythingOffline(
   userId: string,
   onProgress: (done: number, total: number) => void,
+  options?: { signal?: AbortSignal; onDownloadProgress?: (done: number, total: number) => void },
 ): Promise<{ pin: OfflinePin; failed: number; total: number }> {
-  const paths = [...new Set(await refreshDataCache(userId))]
+  const paths = [...new Set(await refreshDataCache(userId, options?.signal))]
   const pin = await saveSetlistOffline(ALL_OFFLINE_PIN, paths, async (path) => {
-    const { data, error } = await supabase.storage.from(PDF_STORAGE_BUCKET).download(path)
+    if (isOffline()) throw new Error('Offline update paused: no network connection.')
+    const { data, error } = await supabase.storage.from(PDF_STORAGE_BUCKET).download(path, {}, { signal: options?.signal })
     return error ? null : data
-  }, onProgress)
+  }, onProgress, options)
   return { pin, failed: paths.length - pin.paths.length, total: paths.length }
 }

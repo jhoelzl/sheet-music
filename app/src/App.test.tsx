@@ -9,6 +9,7 @@ const mocks = vi.hoisted(() => ({
   getSession: vi.fn(),
   onAuthStateChange: vi.fn(),
   signOut: vi.fn(),
+  saveEverything: vi.fn(),
   theme: 'system' as 'system' | 'light' | 'dark',
 }))
 
@@ -33,6 +34,8 @@ vi.mock('./hooks/useLibrary', () => ({ useLibrary: () => ({}) }))
 vi.mock('./hooks/useUserSettings', () => ({
   useUserSettings: () => ({ state: { status: 'ready', settings: { ...DEFAULT_USER_SETTINGS, theme: mocks.theme } }, save: vi.fn(), retry: vi.fn() }),
 }))
+vi.mock('./lib/offlineAll', () => ({ ALL_OFFLINE_PIN: '__all__', saveEverythingOffline: mocks.saveEverything }))
+vi.mock('./lib/serviceWorker', () => ({ registerServiceWorker: vi.fn().mockResolvedValue({}), ensureOfflineShell: vi.fn().mockResolvedValue(undefined) }))
 
 describe('app navigation', () => {
   beforeEach(() => {
@@ -40,6 +43,7 @@ describe('app navigation', () => {
     mocks.getSession.mockResolvedValue({ data: { session: { user: { id: 'u1' } } }, error: null })
     mocks.onAuthStateChange.mockReturnValue({ data: { subscription: { unsubscribe: vi.fn() } } })
     mocks.theme = 'system'
+    localStorage.removeItem('sm:auto-offline-sync')
   })
 
   afterEach(() => {
@@ -72,6 +76,26 @@ describe('app navigation', () => {
     await user.click(within(navigation).getByRole('button', { name: 'Settings' }))
     expect(screen.getByRole('heading', { name: 'Settings' })).toBeTruthy()
     expect(within(navigation).getByRole('button', { name: 'Settings' }).getAttribute('aria-current')).toBe('page')
+  })
+
+  it('lets this device opt in and shows remaining downloads above the app', async () => {
+    mocks.getPlatform.mockReturnValue('ios')
+    mocks.saveEverything.mockImplementation((_user, _progress, options) => {
+      options.onDownloadProgress(2, 12)
+      return new Promise(() => {})
+    })
+    const user = userEvent.setup()
+    render(<App />)
+    const navigation = await screen.findByRole('navigation', { name: 'Pages' })
+    await user.click(within(navigation).getByRole('button', { name: 'Settings' }))
+    const toggle = screen.getByRole('checkbox', { name: 'Automatically update offline data on this device' }) as HTMLInputElement
+    expect(toggle.checked).toBe(false)
+    await user.click(toggle)
+    expect(await screen.findByText('Downloading for offline · 10 files remaining')).toBeTruthy()
+    const progress = screen.getByRole('progressbar', { name: 'Offline downloads' }) as HTMLProgressElement
+    expect(progress.value).toBe(2)
+    expect(progress.max).toBe(12)
+    expect(localStorage.getItem('sm:auto-offline-sync')).toBe('true')
   })
 
   it('keeps browser navigation in the header and switches to Composers', async () => {
