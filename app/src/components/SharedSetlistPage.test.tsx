@@ -18,8 +18,10 @@ describe('shared setlist', () => {
 
   it('lets a recipient reorder, edit comments and add placeholders', async () => {
     const user = userEvent.setup()
-    render(<SharedSetlistPage token="secret" onClose={() => {}} />)
+    render(<SharedSetlistPage token="secret" />)
     await screen.findByRole('heading', { name: 'Gig' })
+    expect(screen.queryByRole('button', { name: 'Back to my library' })).toBeNull()
+    expect(screen.queryByText(/scores are not included/i)).toBeNull()
     await user.click(screen.getByRole('button', { name: 'Move Break up' }))
     expect(rpc).toHaveBeenCalledWith('sm_shared_setlist_edit', { share_token: 'secret', action: 'swap', entry_id: 'b', other_id: 'a' })
     await user.click(await screen.findByRole('button', { name: 'Add comment for Tune' }))
@@ -34,8 +36,20 @@ describe('shared setlist', () => {
 
   it('surfaces revoked link errors', async () => {
     rpc.mockResolvedValue({ data: null, error: { message: 'Link revoked' } })
-    render(<SharedSetlistPage token="old" onClose={() => {}} />)
+    render(<SharedSetlistPage token="old" />)
     expect((await screen.findByRole('alert')).textContent).toContain('Link revoked')
+  })
+
+  it('displays the returned score key and omits it when unavailable', async () => {
+    rpc.mockResolvedValue({ data: { name: 'Gig', archived: false, entries: [
+      { id: 'a', title: 'Tune', comment: null, musical_key: 'G major' },
+      { id: 'b', title: 'Break', comment: null, musical_key: null },
+    ] }, error: null })
+    const props = { token: 'secret', onClose: () => {} }
+    render(<SharedSetlistPage {...props} />)
+    const entries = await screen.findAllByRole('listitem')
+    expect(within(entries[0]).getByText('Key: G major')).toBeTruthy()
+    expect(within(entries[1]).queryByText(/Key:/)).toBeNull()
   })
 
   it('creates a link and lets the owner revoke it', async () => {

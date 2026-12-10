@@ -210,7 +210,7 @@ export default function App() {
           <div className="brand"><img className="brand-icon" src={`${import.meta.env.BASE_URL}favicon.svg`} alt="" /><h1>Sheet Music</h1></div>
           {!isIOS && navigation}
           <div className="header-actions">
-            <button type="button" className="link" title="Reload the app; unsaved changes will be lost" onClick={() => window.location.reload()}>Reload app</button>
+            {!sharedToken && <button type="button" className="link" title="Reload the app; unsaved changes will be lost" onClick={() => window.location.reload()}>Reload app</button>}
             {session && <button type="button" className="link" onClick={() => { if (!lessonDirty || window.confirm('Discard unsaved changes?')) void supabase.auth.signOut() }}>Sign out</button>}
           </div>
           {session && autoOffline.enabled && autoOffline.status.phase !== 'idle' && (
@@ -230,12 +230,7 @@ export default function App() {
       {offline && <div className="offline-banner" role="status">Offline – read-only. Saved setlists can still be played.</div>}
       <main>
         {sharedToken ? (
-          <SharedSetlistPage key={sharedToken} token={sharedToken} onClose={() => {
-            const url = new URL(window.location.href)
-            url.hash = ''
-            window.history.replaceState(window.history.state, '', url)
-            setSharedToken(null)
-          }} />
+          <SharedSetlistPage key={sharedToken} token={sharedToken} />
         ) : auth.status === 'loading' ? (
           <div className="auth-wrap"><div className="panel auth-card" role="status">Loading your session…</div></div>
         ) : auth.status === 'error' ? (

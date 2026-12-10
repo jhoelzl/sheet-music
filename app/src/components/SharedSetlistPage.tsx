@@ -3,10 +3,10 @@ import type { FormEvent } from 'react'
 import { supabase } from '../supabase'
 import { SetlistComment } from './SetlistComment'
 
-type Entry = { id: string; title: string; comment: string | null }
+type Entry = { id: string; title: string; comment: string | null; musical_key: string | null }
 type SharedList = { name: string; archived: boolean; entries: Entry[] }
 
-export function SharedSetlistPage({ token, onClose }: { token: string; onClose: () => void }) {
+export function SharedSetlistPage({ token }: { token: string }) {
   const [list, setList] = useState<SharedList | null>(null)
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
@@ -42,9 +42,8 @@ export function SharedSetlistPage({ token, onClose }: { token: string; onClose: 
 
   return (
     <section className="panel shared-setlist">
-      <button type="button" className="link" onClick={onClose}>Back to my library</button>
       <h2>{list?.name ?? 'Shared setlist'}</h2>
-      <p>Shared setlist · Scores are not included.</p>
+      <p>Shared setlist</p>
       {error && <div className="error" role="alert">{error}</div>}
       {!list && !error && <p role="status">Loading shared setlist…</p>}
       {list && <>
@@ -53,6 +52,7 @@ export function SharedSetlistPage({ token, onClose }: { token: string; onClose: 
           {list.entries.map((entry, index) => (
             <li key={entry.id}>
               <strong>{entry.title}</strong>{' '}
+              {entry.musical_key && <span>Key: {entry.musical_key}</span>}{' '}
               <button type="button" className="link" aria-label={`Move ${entry.title} up`} disabled={busy || list.archived || index === 0}
                 onClick={() => void edit({ action: 'swap', entry_id: entry.id, other_id: list.entries[index - 1].id })}>↑</button>
               <button type="button" className="link" aria-label={`Move ${entry.title} down`} disabled={busy || list.archived || index === list.entries.length - 1}

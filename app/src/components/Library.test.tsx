@@ -50,6 +50,11 @@ function TestLibrary() {
   return <><Toasts lib={lib} /><PdfPreview lib={lib} /><Library lib={lib} /></>
 }
 
+function TestScoreOrder() {
+  const lib = useLibrary()
+  return <div>{lib.pieces.flatMap((piece) => piece.scores ?? []).map((score) => score.id).join(',')}</div>
+}
+
 function TestMaterialPreview() {
   const lib = useLibrary()
   return <><PdfPreview lib={lib} /><button onClick={() => void lib.openMaterialPdf({ id: 'm1', title: 'Scales', pdf_path: 'scales.pdf', tags: [] })}>Open material</button></>
@@ -218,6 +223,15 @@ describe('focused library', () => {
   })
 
   afterEach(() => { cleanup(); vi.useRealTimers(); vi.clearAllMocks(); vi.unstubAllGlobals(); localStorage.clear() })
+
+  it('uses score id to break ties in score position', async () => {
+    mocks.scores = [
+      { id: 'b', piece_id: 'p1', pdf_path: 'b.pdf', musical_key: 'G', tags: [], position: 0 },
+      { id: 'a', piece_id: 'p1', pdf_path: 'a.pdf', musical_key: 'C', tags: [], position: 0 },
+    ]
+    render(<TestScoreOrder />)
+    expect(await screen.findByText('a,b')).toBeTruthy()
+  })
 
   it('reveals piece controls and practice activity only when requested', async () => {
     const user = userEvent.setup()
