@@ -7,7 +7,7 @@ import { SetlistSharing } from './SetlistSharing'
 const { rpc, download, exportFile } = vi.hoisted(() => ({ rpc: vi.fn(), download: vi.fn(), exportFile: vi.fn() }))
 vi.mock('../supabase', () => ({
   supabase: { rpc },
-  sharedStorageClient: () => ({ storage: { from: () => ({ download }) } }),
+  sharedStorageClient: () => ({ rpc, storage: { from: () => ({ download }) } }),
 }))
 vi.mock('../lib/exportFile', () => ({ exportFile }))
 
