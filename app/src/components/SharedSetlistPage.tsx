@@ -93,12 +93,14 @@ export function SharedSetlistPage({ token }: { token: string }) {
 
   return (
     <section className="panel shared-setlist">
-      <h2>{list?.name ?? 'Shared setlist'}</h2>
+      <div className="shared-setlist-head">
+        <h2>{list?.name ?? 'Shared setlist'}</h2>
+        {list && <button type="button" className="btn primary" disabled={!list.entries.length} onClick={() => setPlaying(true)}>{PlayIcon} Play</button>}
+      </div>
       <p>Shared setlist</p>
       {error && <div className="error" role="alert">{error}</div>}
       {!list && !error && <p role="status">Loading shared setlist…</p>}
       {list && <>
-        <button type="button" className="btn primary" disabled={!list.entries.length} onClick={() => setPlaying(true)}>{PlayIcon} Play</button>
         {list.archived && <p>This setlist is archived and cannot be edited.</p>}
         <ol className="shared-setlist-entries">
           {list.entries.map((entry, index) => (

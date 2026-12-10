@@ -728,6 +728,8 @@ button.tag:hover, button.tag.on { border-color: var(--accent-strong); background
 .setlist-sharing p { color: var(--muted); font-size: 13px; }
 .setlist-sharing label { display: block; margin-bottom: 8px; }
 .shared-setlist { display: block; max-width: 800px; margin-inline: auto; }
+.shared-setlist-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.shared-setlist-head h2 { margin: 0; }
 .shared-setlist-entries { padding-left: 24px; }
 .shared-setlist-entries > li { padding: 8px 0; }
 .shared-setlist form { display: flex; align-items: flex-end; gap: 8px; flex-wrap: wrap; }
