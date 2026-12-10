@@ -6,7 +6,7 @@ import { SetlistComment } from './SetlistComment'
 type Entry = { id: string; title: string; comment: string | null }
 type SharedList = { name: string; archived: boolean; entries: Entry[] }
 
-export function SharedSetlistPage({ token, onClose }: { token: string; onClose: () => void }) {
+export function SharedSetlistPage({ token }: { token: string }) {
   const [list, setList] = useState<SharedList | null>(null)
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
@@ -42,9 +42,8 @@ export function SharedSetlistPage({ token, onClose }: { token: string; onClose: 
 
   return (
     <section className="panel shared-setlist">
-      <button type="button" className="link" onClick={onClose}>Back to my library</button>
       <h2>{list?.name ?? 'Shared setlist'}</h2>
-      <p>Shared setlist · Scores are not included.</p>
+      <p>Shared setlist</p>
       {error && <div className="error" role="alert">{error}</div>}
       {!list && !error && <p role="status">Loading shared setlist…</p>}
       {list && <>

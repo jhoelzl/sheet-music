@@ -18,8 +18,10 @@ describe('shared setlist', () => {
 
   it('lets a recipient reorder, edit comments and add placeholders', async () => {
     const user = userEvent.setup()
-    render(<SharedSetlistPage token="secret" onClose={() => {}} />)
+    render(<SharedSetlistPage token="secret" />)
     await screen.findByRole('heading', { name: 'Gig' })
+    expect(screen.queryByRole('button', { name: 'Back to my library' })).toBeNull()
+    expect(screen.queryByText(/scores are not included/i)).toBeNull()
     await user.click(screen.getByRole('button', { name: 'Move Break up' }))
     expect(rpc).toHaveBeenCalledWith('sm_shared_setlist_edit', { share_token: 'secret', action: 'swap', entry_id: 'b', other_id: 'a' })
     await user.click(await screen.findByRole('button', { name: 'Add comment for Tune' }))
@@ -34,7 +36,7 @@ describe('shared setlist', () => {
 
   it('surfaces revoked link errors', async () => {
     rpc.mockResolvedValue({ data: null, error: { message: 'Link revoked' } })
-    render(<SharedSetlistPage token="old" onClose={() => {}} />)
+    render(<SharedSetlistPage token="old" />)
     expect((await screen.findByRole('alert')).textContent).toContain('Link revoked')
   })
 

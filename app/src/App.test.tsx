@@ -28,9 +28,7 @@ vi.mock('./components/LessonsPage', () => ({ LessonsPage: ({ onDirtyChange }: { 
 ) }))
 vi.mock('./components/MaterialsPage', () => ({ MaterialsPage: () => <div>Materials content</div> }))
 vi.mock('./components/Login', () => ({ Login: () => <div>Login content</div> }))
-vi.mock('./components/SharedSetlistPage', () => ({ SharedSetlistPage: ({ token, onClose }: { token: string; onClose: () => void }) => (
-  <div>Shared link {token}<button type="button" onClick={onClose}>Close shared setlist</button></div>
-) }))
+vi.mock('./components/SharedSetlistPage', () => ({ SharedSetlistPage: ({ token }: { token: string }) => <div>Shared link {token}</div> }))
 vi.mock('./components/Toasts', () => ({ Toasts: () => null }))
 vi.mock('./components/PdfPreview', () => ({ PdfPreview: () => null }))
 vi.mock('./hooks/useLibrary', () => ({ useLibrary: () => ({}) }))
@@ -81,16 +79,24 @@ describe('app navigation', () => {
     expect(within(navigation).getByRole('button', { name: 'Settings' }).getAttribute('aria-current')).toBe('page')
   })
 
-  it('opens shared links without signing in and returns to login when closed', async () => {
+  it('opens shared links without signing in or showing reload', async () => {
     window.history.replaceState(null, '', '/#share=secret')
     mocks.getSession.mockResolvedValue({ data: { session: null }, error: null })
-    const user = userEvent.setup()
     render(<App />)
     expect(await screen.findByText(/Shared link secret/)).toBeTruthy()
     expect(screen.queryByText('Login content')).toBeNull()
-    await user.click(screen.getByRole('button', { name: 'Close shared setlist' }))
+    expect(screen.queryByRole('button', { name: 'Reload app' })).toBeNull()
+  })
+
+  it('lets signed-in users navigate away from a shared setlist', async () => {
+    window.history.replaceState(null, '', '/#share=secret')
+    const user = userEvent.setup()
+    render(<App />)
+    const navigation = await screen.findByRole('navigation', { name: 'Pages' })
+    await user.click(within(navigation).getByRole('button', { name: 'Library' }))
     expect(window.location.hash).toBe('')
-    expect(await screen.findByText('Login content')).toBeTruthy()
+    expect(screen.getByText('Library content')).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Reload app' })).toBeTruthy()
   })
 
   it('shows a shared link even if session initialization fails', async () => {
