@@ -7,6 +7,17 @@ export const supabase = createClient(
   { global: { fetch: offlineAwareFetch } },
 )
 
+export function sharedStorageClient(token: string) {
+  return createClient(
+    import.meta.env.VITE_SUPABASE_URL ?? 'http://localhost:54321',
+    import.meta.env.VITE_SUPABASE_ANON_KEY ?? 'missing-key',
+    {
+      global: { headers: { 'x-sm-share-token': token } },
+      auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
+    },
+  )
+}
+
 export type Composer = {
   id: string
   name: string
