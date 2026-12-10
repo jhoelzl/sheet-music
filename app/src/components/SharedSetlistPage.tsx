@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
-import { sharedStorageClient, supabase } from '../supabase'
+import { sharedStorageClient } from '../supabase'
 import { PDF_STORAGE_BUCKET } from '../config'
 import { exportFile } from '../lib/exportFile'
 import { scoreExtension } from '../lib/setlistExport'
@@ -37,7 +37,7 @@ export function SharedSetlistPage({ token }: { token: string }) {
     return url
   }, [token])
   const load = useCallback(async () => {
-    const { data, error: failure } = await supabase.rpc('sm_shared_setlist', { share_token: token })
+    const { data, error: failure } = await sharedStorageClient(token).rpc('sm_shared_setlist', { share_token: token })
     if (failure) { setError(failure.message); return false }
     setList(data as SharedList)
     setError('')
@@ -52,7 +52,7 @@ export function SharedSetlistPage({ token }: { token: string }) {
     setBusy(true)
     setError('')
     try {
-      const { error: failure } = await supabase.rpc('sm_shared_setlist_edit', { share_token: token, ...args })
+      const { error: failure } = await sharedStorageClient(token).rpc('sm_shared_setlist_edit', { share_token: token, ...args })
       if (failure) { setError(failure.message); return false }
       await load()
       return true
