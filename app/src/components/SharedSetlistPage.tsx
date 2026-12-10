@@ -73,9 +73,9 @@ export function SharedSetlistPage({ token }: { token: string }) {
           {list.entries.map((entry, index) => (
             <li key={entry.id}>
               <strong>{entry.title}</strong>{' '}
-              {entry.musical_key && <span>Key: {entry.musical_key}</span>}{' '}
+              {entry.musical_key && <span>{entry.musical_key}</span>}{' '}
               {entry.score_path && <button type="button" className="link" disabled={downloading !== null}
-                onClick={() => void download(entry)}>{downloading === entry.id ? 'Downloading…' : `Download score for ${entry.title}`}</button>}{' '}
+                onClick={() => void download(entry)}>{downloading === entry.id ? 'Downloading…' : 'Download Score'}</button>}{' '}
               <button type="button" className="link" aria-label={`Move ${entry.title} up`} disabled={busy || list.archived || index === 0}
                 onClick={() => void edit({ action: 'swap', entry_id: entry.id, other_id: list.entries[index - 1].id })}>↑</button>
               <button type="button" className="link" aria-label={`Move ${entry.title} down`} disabled={busy || list.archived || index === list.entries.length - 1}

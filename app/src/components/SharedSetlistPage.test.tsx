@@ -54,8 +54,8 @@ describe('shared setlist', () => {
     const props = { token: 'secret', onClose: () => {} }
     render(<SharedSetlistPage {...props} />)
     const entries = await screen.findAllByRole('listitem')
-    expect(within(entries[0]).getByText('Key: G major')).toBeTruthy()
-    expect(within(entries[1]).queryByText(/Key:/)).toBeNull()
+    expect(within(entries[0]).getByText('G major')).toBeTruthy()
+    expect(within(entries[1]).queryByText('G major')).toBeNull()
   })
 
   it('downloads the selected score with its actual file type and omits missing scores', async () => {
@@ -67,10 +67,10 @@ describe('shared setlist', () => {
       { id: 'b', title: 'Break', comment: null, score_path: null },
     ] }, error: null })
     render(<SharedSetlistPage token="secret" />)
-    await user.click(await screen.findByRole('button', { name: 'Download score for Tune' }))
+    await user.click(await screen.findByRole('button', { name: 'Download Score' }))
     expect(download).toHaveBeenCalledWith('private/score.pdf')
     expect(exportFile).toHaveBeenCalledWith(data, 'Tune.jpg')
-    expect(screen.queryByRole('button', { name: 'Download score for Break' })).toBeNull()
+    expect(screen.getAllByRole('button', { name: 'Download Score' })).toHaveLength(1)
   })
 
   it('shows a download failure', async () => {
@@ -80,7 +80,7 @@ describe('shared setlist', () => {
       { id: 'a', title: 'Tune', comment: null, score_path: 'private/score.pdf' },
     ] }, error: null })
     render(<SharedSetlistPage token="secret" />)
-    await user.click(await screen.findByRole('button', { name: 'Download score for Tune' }))
+    await user.click(await screen.findByRole('button', { name: 'Download Score' }))
     expect((await screen.findByRole('alert')).textContent).toContain('Access denied')
   })
 
