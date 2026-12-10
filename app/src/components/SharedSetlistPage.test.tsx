@@ -1,4 +1,4 @@
-import { cleanup, render, screen, within } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { SharedSetlistPage } from './SharedSetlistPage'
@@ -98,6 +98,21 @@ describe('shared setlist', () => {
     expect(rpc).toHaveBeenCalledWith('sm_shared_setlist_edit', { share_token: 'secret', action: 'comment', entry_id: 'b', value: 'Drink' })
     await user.click(within(player).getByRole('button', { name: /Exit/ }))
     expect(screen.queryByRole('dialog')).toBeNull()
+  })
+
+  it('swipes between placeholders in the player', async () => {
+    const user = userEvent.setup()
+    rpc.mockImplementation(async (name: string) => name === 'sm_shared_setlist'
+      ? { data: { name: 'Gig', archived: false, entries: [
+        { id: 'a', title: 'Break', comment: null, score_path: null }, { id: 'b', title: 'Encore', comment: null, score_path: null }] }, error: null }
+      : { data: null, error: null })
+    render(<SharedSetlistPage token="secret" />)
+    await user.click(await screen.findByRole('button', { name: 'Play' }))
+    const player = await screen.findByRole('dialog', { name: 'Live mode: Gig' })
+    const cue = player.querySelector('.player-cue') as HTMLElement
+    fireEvent.touchStart(cue, { touches: [{ identifier: 1, clientX: 250, clientY: 100 }] })
+    fireEvent.touchEnd(cue, { touches: [], changedTouches: [{ identifier: 1, clientX: 100, clientY: 100 }] })
+    expect(within(player).getByText('Tune 2 of 2')).toBeTruthy()
   })
 
   it('creates a link and lets the owner revoke it', async () => {
