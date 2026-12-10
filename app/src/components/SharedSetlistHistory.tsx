@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { sharedStorageClient } from '../supabase'
 
-type Detail = { title?: string; other?: string; from?: string | number | null; to?: string | number | null }
+type Detail = { title?: string; other?: string; position?: number; from?: string | number | null; to?: string | number | null }
 type Change = { id: number; created_at: string; action: string; detail: Detail }
 
 type Part = { text: string; changed: boolean }
@@ -73,6 +73,16 @@ function Description({ action, detail }: Change) {
     )
   }
   if (action === 'placeholder') return <Summary text="Placeholder added" title={detail.title} />
+  if (action === 'remove') {
+    return (
+      <>
+        <Summary text="Entry removed" />
+        <div className="diff" role="group" aria-label="Changes">
+          <DiffLine sign="-" parts={[{ text: `${detail.position}. ${detail.title}`, changed: false }]} />
+        </div>
+      </>
+    )
+  }
   if (action === 'move') {
     return (
       <>

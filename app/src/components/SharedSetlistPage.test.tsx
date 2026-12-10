@@ -168,6 +168,26 @@ describe('shared setlist', () => {
     await waitFor(() => expect(exportFile).toHaveBeenCalledWith(expect.any(Blob), 'Gig scores.zip'))
   })
 
+  it('removes an entry after confirmation', async () => {
+    const user = userEvent.setup()
+    vi.spyOn(window, 'confirm').mockReturnValue(true)
+    render(<SharedSetlistPage token="secret" />)
+    await user.click(await screen.findByRole('button', { name: 'Remove Break' }))
+    expect(rpc).toHaveBeenCalledWith('sm_shared_setlist_edit', { share_token: 'secret', action: 'remove', entry_id: 'b' })
+  })
+
+  it('updates the list and shows a notice when someone else edits it', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    try {
+      render(<SharedSetlistPage token="secret" />)
+      await screen.findByRole('heading', { name: 'Gig' })
+      rpc.mockImplementation(async () => ({ data: { name: 'Gig', archived: false, entries: [{ id: 'a', title: 'Tune', comment: null }, { id: 'c', title: 'Waltz', comment: null }] }, error: null }))
+      await vi.advanceTimersByTimeAsync(15500)
+      expect(await screen.findByText('Waltz')).toBeTruthy()
+      expect(screen.getByRole('status').textContent).toMatch(/changed by someone else/)
+    } finally { vi.useRealTimers() }
+  })
+
   it('lists changes in a history tab and rolls back to before a change', async () => {
     const user = userEvent.setup()
     vi.spyOn(window, 'confirm').mockReturnValue(true)
@@ -194,6 +214,7 @@ describe('shared setlist', () => {
     render(<SetlistSharing setlistId="list1" />)
     await user.click(screen.getByRole('button', { name: 'Share setlist' }))
     const link = await screen.findByRole('textbox', { name: 'Share link' }) as HTMLInputElement
+    expect(await screen.findByAltText('QR code for the share link')).toBeTruthy()
     expect(new URL(link.value).hash).toBe('#share=secret')
     await user.click(screen.getByRole('button', { name: 'Revoke link' }))
     expect(rpc).toHaveBeenCalledWith('sm_setlist_share_revoke', { list_id: 'list1' })

@@ -1,7 +1,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path = public, extensions;
-select plan(19);
+select plan(24);
 
 insert into auth.users (id, aud, role, email) values
   ('00000000-0000-0000-0000-000000000021', 'authenticated', 'authenticated', 'history-owner@example.test');
@@ -56,6 +56,15 @@ select is(public.sm_shared_setlist_history('history-secret')->0->'detail'->>'to'
 select throws_ok($$select public.sm_shared_setlist_edit('history-secret', 'move', '60000000-0000-0000-0000-000000000021', null, '9')$$, 'P0001', 'Invalid position', 'out-of-range position rejected');
 select public.sm_shared_setlist_restore('history-secret', (public.sm_shared_setlist_history('history-secret')->0->>'id')::bigint);
 select is(public.sm_shared_setlist('history-secret')->'entries'->1->>'id', '60000000-0000-0000-0000-000000000021', 'rollback restores the order');
+
+-- Removing an entry is recorded and a rollback brings it back.
+select public.sm_shared_setlist_edit('history-secret', 'remove', '60000000-0000-0000-0000-000000000021');
+select is(jsonb_array_length(public.sm_shared_setlist('history-secret')->'entries'), 1, 'entry removed');
+select is(public.sm_shared_setlist_history('history-secret')->0->>'action', 'remove', 'removal is recorded');
+select throws_ok($$select public.sm_shared_setlist_edit('history-secret', 'remove', '60000000-0000-0000-0000-000000000021')$$, 'P0001', 'Setlist entry not found', 'unknown entry cannot be removed');
+select public.sm_shared_setlist_restore('history-secret', (public.sm_shared_setlist_history('history-secret')->0->>'id')::bigint);
+select is(jsonb_array_length(public.sm_shared_setlist('history-secret')->'entries'), 2, 'rollback brings the entry back');
+select is(public.sm_shared_setlist('history-secret')->'entries'->1->>'id', '60000000-0000-0000-0000-000000000021', 'restored entry keeps its position');
 
 select * from finish();
 rollback;
