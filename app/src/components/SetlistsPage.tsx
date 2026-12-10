@@ -17,6 +17,7 @@ import { pieceSecondaryText } from '../lib/pieces'
 import { downloadSetlistMarkdown, downloadSetlistPdf, downloadSetlistScores } from '../lib/setlistExport'
 import type { SetlistExport } from '../lib/setlistExport'
 import { SetlistComment } from './SetlistComment'
+import { SetlistSharing } from './SetlistSharing'
 import { SetlistPlayer } from './SetlistPlayer'
 import type { PlayerEntry } from './SetlistPlayer'
 import { SetlistTuneDetails } from './SetlistTuneDetails'
@@ -685,6 +686,7 @@ export function SetlistsPage({ lib }: { lib: LibraryData }) {
                 </div>
                 <div className="setlist-heading-actions">
                   <button type="button" className="btn primary setlist-play-btn" disabled={!entriesReady || !orderedRows.length} onClick={() => setPlaying(true)}>{PlayIcon} Play</button>
+                  <SetlistSharing key={selected.id} setlistId={selected.id} />
                   <button type="button" className="link" disabled={!entriesReady || exporting} onClick={() => void exportSetlist('pdf')}>Export PDF</button>
                   <button type="button" className="link" disabled={!entriesReady || exporting} onClick={() => void exportSetlist('markdown')}>Export Markdown</button>
                   <button type="button" className="link" disabled={!entriesReady || exporting} onClick={() => void exportScores()}>Export scores (ZIP)</button>
@@ -759,21 +761,19 @@ export function SetlistsPage({ lib }: { lib: LibraryData }) {
                           <DeleteButton label={`Delete ${title} from ${selected.name}`} disabled={entriesDisabled} onClick={() => removeEntry(entry)} />
                         </div>
                       </div>
-                      {piece && (
-                        <div className="setlist-row-extras">
-                          <SetlistComment comment={entry.comment} title={title} disabled={entriesDisabled}
-                            onSave={(value) => saveComment(entry, value)} />
-                          {scoreOptions.length > 1 && (
-                            <label className="setlist-score">
-                              <span>Score</span>
-                              <select aria-label={`Score for ${title}`} value={chosenScore?.id ?? ''} disabled={entriesDisabled}
-                                onChange={(event) => saveEntryScore(entry, event.target.value)}>
-                                {scoreOptions.map((score) => <option key={score.id} value={score.id}>{scoreLabel(score)}</option>)}
-                              </select>
-                            </label>
-                          )}
-                        </div>
-                      )}
+                      <div className="setlist-row-extras">
+                        <SetlistComment comment={entry.comment} title={title} disabled={entriesDisabled}
+                          onSave={(value) => saveComment(entry, value)} />
+                        {scoreOptions.length > 1 && (
+                          <label className="setlist-score">
+                            <span>Score</span>
+                            <select aria-label={`Score for ${title}`} value={chosenScore?.id ?? ''} disabled={entriesDisabled}
+                              onChange={(event) => saveEntryScore(entry, event.target.value)}>
+                              {scoreOptions.map((score) => <option key={score.id} value={score.id}>{scoreLabel(score)}</option>)}
+                            </select>
+                          </label>
+                        )}
+                      </div>
                       {showingDetails && piece && (
                         <SetlistTuneDetails piece={piece} composerNamesOf={lib.composerNamesOf} onOpenPdf={(target) => void lib.openPdf(target)} />
                       )}

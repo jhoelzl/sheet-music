@@ -8,6 +8,7 @@ import { Library } from './components/Library'
 import { ComposersPage } from './components/ComposersPage'
 import { VideosPage } from './components/VideosPage'
 import { SetlistsPage } from './components/SetlistsPage'
+import { SharedSetlistPage } from './components/SharedSetlistPage'
 import { LessonsPage } from './components/LessonsPage'
 import { MaterialsPage } from './components/MaterialsPage'
 import { SettingsPage } from './components/SettingsPage'
@@ -37,6 +38,7 @@ const settingsIcon = strokeIcon('M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM12 2v2m0 16v
 type Page = 'library' | 'composers' | 'videos' | 'setlists' | 'lessons' | 'materials' | 'settings'
 const PAGES: Page[] = ['library', 'composers', 'videos', 'setlists', 'lessons', 'materials', 'settings']
 const pageFromUrl = (): Page => PAGES.find((item) => item === new URLSearchParams(window.location.search).get('page')) ?? 'library'
+const sharedTokenFromUrl = () => new URLSearchParams(window.location.hash.slice(1)).get('share')
 type AuthState = { status: 'loading' } | { status: 'error' } | { status: 'ready'; session: Session | null }
 
 function AuthenticatedContent({ page, isIOS, onLessonDirty, userId, settingsState, saveSettings, retrySettings, autoOffline }: {
@@ -75,6 +77,7 @@ export default function App() {
   const [auth, setAuth] = useState<AuthState>({ status: 'loading' })
   const [authAttempt, setAuthAttempt] = useState(0)
   const [page, setPage] = useState<Page>(pageFromUrl)
+  const [sharedToken, setSharedToken] = useState(sharedTokenFromUrl)
   const [lessonDirty, setLessonDirty] = useState(false)
   const pageRef = useRef(page)
   const dirtyRef = useRef(lessonDirty)
@@ -149,19 +152,29 @@ export default function App() {
       }
       if (changesLesson) setLessonDirty(false)
       setPage(next)
+      setSharedToken(sharedTokenFromUrl())
       rememberUrl()
     }
     window.addEventListener(URL_STATE_CHANGE, rememberUrl)
     window.addEventListener('popstate', onPopState)
+    const onHashChange = () => setSharedToken(sharedTokenFromUrl())
+    window.addEventListener('hashchange', onHashChange)
     return () => {
       window.removeEventListener(URL_STATE_CHANGE, rememberUrl)
       window.removeEventListener('popstate', onPopState)
+      window.removeEventListener('hashchange', onHashChange)
     }
   }, [])
   const navigate = (next: Page) => {
-    if (next === page) return
+    if (next === page && !sharedToken) return
     if (lessonDirty && !window.confirm('Discard unsaved changes?')) return
     setLessonDirty(false)
+    if (sharedToken) {
+      const url = new URL(window.location.href)
+      url.hash = ''
+      window.history.replaceState(window.history.state, '', url)
+      setSharedToken(null)
+    }
     updateUrlState('page', next, true)
     setPage(next)
   }
@@ -225,6 +238,13 @@ export default function App() {
               <button type="button" className="btn primary" onClick={() => { setAuth({ status: 'loading' }); setAuthAttempt((attempt) => attempt + 1) }}>Try again</button>
             </div>
           </div>
+        ) : session && sharedToken ? (
+          <SharedSetlistPage key={sharedToken} token={sharedToken} onClose={() => {
+            const url = new URL(window.location.href)
+            url.hash = ''
+            window.history.replaceState(window.history.state, '', url)
+            setSharedToken(null)
+          }} />
         ) : session ? userSettings.state.status === 'loading' ? (
           <div className="auth-wrap"><div className="panel auth-card" role="status">Loading your settings…</div></div>
         ) : <AuthenticatedContent key={`${session.user.id}:${userSettings.state.status}`} page={page} isIOS={isIOS} onLessonDirty={setLessonDirty} userId={session.user.id} settingsState={userSettings.state} saveSettings={userSettings.save} retrySettings={userSettings.retry} autoOffline={autoOffline} /> : <Login />}
