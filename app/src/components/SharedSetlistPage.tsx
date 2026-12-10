@@ -3,7 +3,7 @@ import type { FormEvent } from 'react'
 import { supabase } from '../supabase'
 import { SetlistComment } from './SetlistComment'
 
-type Entry = { id: string; title: string; comment: string | null }
+type Entry = { id: string; title: string; comment: string | null; musical_key: string | null }
 type SharedList = { name: string; archived: boolean; entries: Entry[] }
 
 export function SharedSetlistPage({ token }: { token: string }) {
@@ -52,6 +52,7 @@ export function SharedSetlistPage({ token }: { token: string }) {
           {list.entries.map((entry, index) => (
             <li key={entry.id}>
               <strong>{entry.title}</strong>{' '}
+              {entry.musical_key && <span>Key: {entry.musical_key}</span>}{' '}
               <button type="button" className="link" aria-label={`Move ${entry.title} up`} disabled={busy || list.archived || index === 0}
                 onClick={() => void edit({ action: 'swap', entry_id: entry.id, other_id: list.entries[index - 1].id })}>↑</button>
               <button type="button" className="link" aria-label={`Move ${entry.title} down`} disabled={busy || list.archived || index === list.entries.length - 1}

@@ -40,6 +40,18 @@ describe('shared setlist', () => {
     expect((await screen.findByRole('alert')).textContent).toContain('Link revoked')
   })
 
+  it('displays the returned score key and omits it when unavailable', async () => {
+    rpc.mockResolvedValue({ data: { name: 'Gig', archived: false, entries: [
+      { id: 'a', title: 'Tune', comment: null, musical_key: 'G major' },
+      { id: 'b', title: 'Break', comment: null, musical_key: null },
+    ] }, error: null })
+    const props = { token: 'secret', onClose: () => {} }
+    render(<SharedSetlistPage {...props} />)
+    const entries = await screen.findAllByRole('listitem')
+    expect(within(entries[0]).getByText('Key: G major')).toBeTruthy()
+    expect(within(entries[1]).queryByText(/Key:/)).toBeNull()
+  })
+
   it('creates a link and lets the owner revoke it', async () => {
     const user = userEvent.setup()
     rpc.mockImplementation(async (name: string) => ({ data: name === 'sm_setlist_share_create' ? 'secret' : null, error: null }))
