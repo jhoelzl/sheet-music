@@ -130,7 +130,7 @@ function zipName(value: string): string {
 
 const imageExtensions: Record<string, string> = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/gif': 'gif', 'image/webp': 'webp', 'image/bmp': 'bmp', 'image/avif': 'avif', 'image/heic': 'heic' }
 
-function scoreExtension(bytes: Uint8Array): string {
+export function scoreExtension(bytes: Uint8Array): string {
   const type = scoreImageType(bytes)
   return (type && imageExtensions[type]) || 'pdf'
 }

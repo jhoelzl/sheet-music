@@ -4,12 +4,18 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { SharedSetlistPage } from './SharedSetlistPage'
 import { SetlistSharing } from './SetlistSharing'
 
-const rpc = vi.hoisted(() => vi.fn())
-vi.mock('../supabase', () => ({ supabase: { rpc } }))
+const { rpc, download, exportFile } = vi.hoisted(() => ({ rpc: vi.fn(), download: vi.fn(), exportFile: vi.fn() }))
+vi.mock('../supabase', () => ({
+  supabase: { rpc },
+  sharedStorageClient: () => ({ storage: { from: () => ({ download }) } }),
+}))
+vi.mock('../lib/exportFile', () => ({ exportFile }))
 
 describe('shared setlist', () => {
   beforeEach(() => {
     rpc.mockReset()
+    download.mockReset()
+    exportFile.mockReset()
     rpc.mockImplementation(async (name: string) => name === 'sm_shared_setlist'
       ? { data: { name: 'Gig', archived: false, entries: [{ id: 'a', title: 'Tune', comment: null }, { id: 'b', title: 'Break', comment: null }] }, error: null }
       : { data: null, error: null })
@@ -50,6 +56,32 @@ describe('shared setlist', () => {
     const entries = await screen.findAllByRole('listitem')
     expect(within(entries[0]).getByText('Key: G major')).toBeTruthy()
     expect(within(entries[1]).queryByText(/Key:/)).toBeNull()
+  })
+
+  it('downloads the selected score with its actual file type and omits missing scores', async () => {
+    const user = userEvent.setup()
+    const data = { slice: () => ({ arrayBuffer: async () => new Uint8Array([0xff, 0xd8, 0xff]).buffer }) }
+    download.mockResolvedValue({ data, error: null })
+    rpc.mockResolvedValue({ data: { name: 'Gig', archived: false, entries: [
+      { id: 'a', title: 'Tune', comment: null, score_path: 'private/score.pdf' },
+      { id: 'b', title: 'Break', comment: null, score_path: null },
+    ] }, error: null })
+    render(<SharedSetlistPage token="secret" />)
+    await user.click(await screen.findByRole('button', { name: 'Download score for Tune' }))
+    expect(download).toHaveBeenCalledWith('private/score.pdf')
+    expect(exportFile).toHaveBeenCalledWith(data, 'Tune.jpg')
+    expect(screen.queryByRole('button', { name: 'Download score for Break' })).toBeNull()
+  })
+
+  it('shows a download failure', async () => {
+    const user = userEvent.setup()
+    download.mockResolvedValue({ data: null, error: new Error('Access denied') })
+    rpc.mockResolvedValue({ data: { name: 'Gig', archived: false, entries: [
+      { id: 'a', title: 'Tune', comment: null, score_path: 'private/score.pdf' },
+    ] }, error: null })
+    render(<SharedSetlistPage token="secret" />)
+    await user.click(await screen.findByRole('button', { name: 'Download score for Tune' }))
+    expect((await screen.findByRole('alert')).textContent).toContain('Access denied')
   })
 
   it('creates a link and lets the owner revoke it', async () => {

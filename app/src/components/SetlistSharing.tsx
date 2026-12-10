@@ -41,7 +41,7 @@ export function SetlistSharing({ setlistId }: { setlistId: string }) {
         {url ? 'Show share link' : 'Share setlist'}
       </button>
       {url && <>
-        <p>Anyone with this link can view and edit this setlist without signing in. Scores and your other library data are not shared.</p>
+        <p>Anyone with this link can view and edit this setlist and download its selected scores without signing in. Your other library data is not shared.</p>
         <label>Share link<input aria-label="Share link" readOnly value={url} onFocus={(event) => event.currentTarget.select()} /></label>
         <button type="button" className="btn" onClick={() => void copy()}>{copied ? 'Copied' : 'Copy link'}</button>{' '}
         <button type="button" className="link" disabled={busy} onClick={() => void revoke()}>Revoke link</button>

@@ -80,7 +80,7 @@ In the iOS app, exports open the share sheet, where you can choose **Save to Fil
 This requires an iOS app build with the file sharing plugin.
 **Export scores (ZIP)** bundles the selected score PDF of every tune (first score when none is selected), numbered in setlist order, keeping each file's real type (PDF or image); placeholders are skipped.
 
-Use **Share setlist** to create a link. Anyone with the link can see that setlist's tune names, selected score keys, and comments, reorder entries, add placeholders, and edit comments without signing in; scores and the rest of the library are not shared. If no score is selected, the first score's key is shown. The link can be forwarded, so share it only with trusted people. Open **Share setlist** and choose **Revoke link** to stop access; generating a new link afterward creates a different link. Sharing requires an internet connection.
+Use **Share setlist** to create a link. Anyone with the link can see that setlist's tune names, selected score keys, and comments, download its selected scores, reorder entries, add placeholders, and edit comments without signing in; the rest of the library is not shared. If no score is selected, the first score and its key are used. Existing share links also grant access to these scores. The link can be forwarded, so share it only with trusted people. Open **Share setlist** and choose **Revoke link** to stop new downloads and access; files already downloaded cannot be revoked. Generating a new link afterward creates a different link. Sharing requires an internet connection.
 
 PDFs and existing image scores open in a full-screen viewer over the library.
 Pages and images fit the available width and can be scrolled; use **Library**
