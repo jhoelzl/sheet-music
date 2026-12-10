@@ -28,6 +28,9 @@ vi.mock('./components/LessonsPage', () => ({ LessonsPage: ({ onDirtyChange }: { 
 ) }))
 vi.mock('./components/MaterialsPage', () => ({ MaterialsPage: () => <div>Materials content</div> }))
 vi.mock('./components/Login', () => ({ Login: () => <div>Login content</div> }))
+vi.mock('./components/SharedSetlistPage', () => ({ SharedSetlistPage: ({ token, onClose }: { token: string; onClose: () => void }) => (
+  <div>Shared link {token}<button type="button" onClick={onClose}>Close shared setlist</button></div>
+) }))
 vi.mock('./components/Toasts', () => ({ Toasts: () => null }))
 vi.mock('./components/PdfPreview', () => ({ PdfPreview: () => null }))
 vi.mock('./hooks/useLibrary', () => ({ useLibrary: () => ({}) }))
@@ -76,6 +79,20 @@ describe('app navigation', () => {
     await user.click(within(navigation).getByRole('button', { name: 'Settings' }))
     expect(screen.getByRole('heading', { name: 'Settings' })).toBeTruthy()
     expect(within(navigation).getByRole('button', { name: 'Settings' }).getAttribute('aria-current')).toBe('page')
+  })
+
+  it('keeps the shared link through sign-in and lets the recipient leave it', async () => {
+    window.history.replaceState(null, '', '/#share=secret')
+    mocks.getSession.mockResolvedValue({ data: { session: null }, error: null })
+    const user = userEvent.setup()
+    render(<App />)
+    expect(await screen.findByText('Login content')).toBeTruthy()
+    const callback = mocks.onAuthStateChange.mock.calls[0][0]
+    act(() => callback('SIGNED_IN', { user: { id: 'u1' } }))
+    expect(await screen.findByText(/Shared link secret/)).toBeTruthy()
+    await user.click(screen.getByRole('button', { name: 'Close shared setlist' }))
+    expect(window.location.hash).toBe('')
+    expect(screen.getByText('Library content')).toBeTruthy()
   })
 
   it('lets this device opt in and shows remaining downloads above the app', async () => {

@@ -724,6 +724,14 @@ button.tag:hover, button.tag.on { border-color: var(--accent-strong); background
 .setlist-date-info { display: inline-flex; align-items: center; gap: 6px; color: var(--muted); font-size: 12px; }
 .setlist-schedule-toggle { font-size: 12px; }
 .setlist-heading-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding-top: 2px; }
+.setlist-sharing.is-open { flex-basis: 100%; max-width: 100%; }
+.setlist-sharing p { color: var(--muted); font-size: 13px; }
+.setlist-sharing label { display: block; margin-bottom: 8px; }
+.shared-setlist { display: block; max-width: 800px; margin-inline: auto; }
+.shared-setlist-entries { padding-left: 24px; }
+.shared-setlist-entries li { padding: 8px 0; }
+.shared-setlist form { display: flex; align-items: flex-end; gap: 8px; flex-wrap: wrap; }
+.shared-setlist form label { flex: 1 1 200px; }
 .setlist-play-btn { display: inline-flex; align-items: center; gap: 8px; padding: 8px 18px; font-size: 14px; font-weight: 700; }
 .setlist-rename { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .setlist-rename input { font-size: 18px; font-weight: 600; padding: 6px 12px; width: min(320px, 100%); }
