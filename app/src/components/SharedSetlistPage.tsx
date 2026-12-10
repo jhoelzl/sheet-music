@@ -6,6 +6,7 @@ import { sharedStorageClient } from '../supabase'
 import { PDF_STORAGE_BUCKET } from '../config'
 import { exportFile } from '../lib/exportFile'
 import { downloadSetlistMarkdown, downloadSetlistPdf, downloadSetlistScores, scoreExtension } from '../lib/setlistExport'
+import { ShareQr } from './ShareQr'
 import { SetlistComment } from './SetlistComment'
 import { SharedSetlistHistory } from './SharedSetlistHistory'
 import { SetlistPlayer } from './SetlistPlayer'
@@ -25,7 +26,7 @@ export function SharedSetlistPage({ token }: { token: string }) {
   const [downloading, setDownloading] = useState<string | null>(null)
   const [exporting, setExporting] = useState(false)
   const [playing, setPlaying] = useState(false)
-  const [view, setView] = useState<'list' | 'history' | 'export'>('list')
+  const [view, setView] = useState<'list' | 'history' | 'export' | 'share'>('list')
   const [changedNotice, setChangedNotice] = useState(false)
   const [savedAt, setSavedAt] = useState<string | null>(null)
   const busyRef = useRef(false)
@@ -123,6 +124,13 @@ export function SharedSetlistPage({ token }: { token: string }) {
     void edit({ action: 'placeholder', value: placeholder }).then((success) => { if (success) setPlaceholder('') })
   }
 
+  const [copied, setCopied] = useState(false)
+  const shareUrl = (() => { const link = new URL(window.location.href); link.search = ''; link.hash = `share=${token}`; return link.toString() })()
+  const copyLink = async () => {
+    try { await navigator.clipboard.writeText(shareUrl); setCopied(true) }
+    catch { setError('Could not copy the link. Select and copy it manually instead.') }
+  }
+
   const exportSetlist = async (format: 'pdf' | 'markdown') => {
     if (!list || exporting) return
     const data = {
@@ -196,12 +204,21 @@ export function SharedSetlistPage({ token }: { token: string }) {
           <button type="button" role="tab" aria-selected={view === 'list'} onClick={() => setView('list')}>Setlist</button>
           <button type="button" role="tab" aria-selected={view === 'history'} disabled={savedAt !== null} onClick={() => setView('history')}>History</button>
           <button type="button" role="tab" aria-selected={view === 'export'} onClick={() => setView('export')}>Export</button>
+          <button type="button" role="tab" aria-selected={view === 'share'} onClick={() => setView('share')}>Share</button>
         </div>
         {changedNotice && (
           <p className="shared-setlist-changed" role="status">
             The setlist was changed by someone else and has been updated.{' '}
             <button type="button" className="link" onClick={() => setChangedNotice(false)}>Dismiss</button>
           </p>
+        )}
+        {view === 'share' && (
+          <div className="shared-setlist-share">
+            <p>Show this QR code or copy the link to share the setlist with someone else.</p>
+            <ShareQr url={shareUrl} />
+            <input aria-label="Share link" readOnly value={shareUrl} onFocus={(event) => event.currentTarget.select()} />{' '}
+            <button type="button" className="btn" onClick={() => void copyLink()}>{copied ? 'Copied' : 'Copy link'}</button>
+          </div>
         )}
         {view === 'export' && (
           <p className="shared-setlist-exports">

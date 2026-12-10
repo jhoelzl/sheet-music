@@ -188,6 +188,14 @@ describe('shared setlist', () => {
     } finally { vi.useRealTimers() }
   })
 
+  it('shows a QR code and link on the Share tab', async () => {
+    const user = userEvent.setup()
+    render(<SharedSetlistPage token="secret" />)
+    await user.click(await screen.findByRole('tab', { name: 'Share' }))
+    expect(await screen.findByAltText('QR code for the share link')).toBeTruthy()
+    expect((screen.getByRole('textbox', { name: 'Share link' }) as HTMLInputElement).value).toContain('#share=secret')
+  })
+
   it('lists changes in a history tab and rolls back to before a change', async () => {
     const user = userEvent.setup()
     vi.spyOn(window, 'confirm').mockReturnValue(true)

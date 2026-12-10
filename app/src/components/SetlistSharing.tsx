@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react'
-import QRCode from 'qrcode'
+import { useState } from 'react'
+import { ShareQr } from './ShareQr'
 import { supabase } from '../supabase'
 
 export function SetlistSharing({ setlistId }: { setlistId: string }) {
@@ -7,13 +7,6 @@ export function SetlistSharing({ setlistId }: { setlistId: string }) {
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
   const [copied, setCopied] = useState(false)
-  const [qr, setQr] = useState('')
-  useEffect(() => {
-    let current = true
-    if (!url) { setQr(''); return }
-    QRCode.toDataURL(url, { margin: 2, width: 240 }).then((data) => { if (current) setQr(data) }, () => { if (current) setQr('') })
-    return () => { current = false }
-  }, [url])
 
   const create = async () => {
     setBusy(true)
@@ -51,7 +44,7 @@ export function SetlistSharing({ setlistId }: { setlistId: string }) {
       {url && <>
         <p>Anyone with this link can view and edit this setlist and download its selected scores without signing in. Your other library data is not shared.</p>
         <label>Share link<input aria-label="Share link" readOnly value={url} onFocus={(event) => event.currentTarget.select()} /></label>
-        {qr && <p><img className="share-qr" src={qr} alt="QR code for the share link" width={240} height={240} /></p>}
+        <ShareQr url={url} />
         <button type="button" className="btn" onClick={() => void copy()}>{copied ? 'Copied' : 'Copy link'}</button>{' '}
         <button type="button" className="link" disabled={busy} onClick={() => void revoke()}>Revoke link</button>
       </>}
