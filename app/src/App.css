@@ -893,4 +893,12 @@ button.tag:hover, button.tag.on { border-color: var(--accent-strong); background
 .shared-tabs button[aria-selected="true"] { border-bottom-color: currentColor; font-weight: 600; }
 .shared-history ul { list-style: none; padding: 0; margin: 0; }
 .shared-history li { display: grid; gap: 2px; padding: 10px 0; border-bottom: 1px solid var(--border, #ddd); }
+.shared-history .history-title { margin: 0; }
+.shared-history .diff { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.85em; border: 1px solid var(--border, #ddd); border-radius: 6px; overflow: hidden; margin: 4px 0; }
+.shared-history .diff-line { display: flex; gap: 8px; padding: 4px 8px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.shared-history .diff-del { background: #ffeef0; color: #86181d; }
+.shared-history .diff-add { background: #e6ffec; color: #14532d; }
+.shared-history .diff-sign { user-select: none; font-weight: 700; }
+.shared-history del { background: #fdb8c0; text-decoration: none; border-radius: 2px; }
+.shared-history ins { background: #acf2bd; text-decoration: none; border-radius: 2px; }
 .shared-history time { font-size: 0.85em; opacity: 0.7; }

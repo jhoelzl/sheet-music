@@ -4,14 +4,76 @@ import { sharedStorageClient } from '../supabase'
 type Detail = { title?: string; other?: string; from?: string | number | null; to?: string | number | null }
 type Change = { id: number; created_at: string; action: string; detail: Detail }
 
-const quote = (value: string | number | null | undefined) => value === null || value === undefined || value === '' ? 'empty' : `“${value}”`
+type Part = { text: string; changed: boolean }
 
-function describe({ action, detail }: Change): string {
-  if (action === 'comment') return `Edited the comment on “${detail.title}”: ${quote(detail.from)} → ${quote(detail.to)}`
-  if (action === 'placeholder') return `Added the placeholder “${detail.title}”`
-  if (action === 'swap') return `Moved “${detail.title}” from position ${detail.from} to ${detail.to}, swapping with “${detail.other}”`
-  if (action === 'restore') return `Rolled back to before ${new Date(String(detail.to)).toLocaleString()}`
-  return 'Changed the setlist'
+// Word-level diff (LCS) returning the old and new text split into changed/unchanged parts.
+function wordDiff(from: string, to: string): { before: Part[]; after: Part[] } {
+  const a = from.match(/\s+|\S+/g) ?? []
+  const b = to.match(/\s+|\S+/g) ?? []
+  const lcs = Array.from({ length: a.length + 1 }, () => new Array<number>(b.length + 1).fill(0))
+  for (let i = a.length - 1; i >= 0; i--) for (let j = b.length - 1; j >= 0; j--)
+    lcs[i][j] = a[i] === b[j] ? lcs[i + 1][j + 1] + 1 : Math.max(lcs[i + 1][j], lcs[i][j + 1])
+  const before: Part[] = []
+  const after: Part[] = []
+  const push = (list: Part[], text: string, changed: boolean) => {
+    const last = list[list.length - 1]
+    if (last && last.changed === changed) last.text += text
+    else list.push({ text, changed })
+  }
+  let i = 0
+  let j = 0
+  while (i < a.length || j < b.length) {
+    if (i < a.length && j < b.length && a[i] === b[j]) { push(before, a[i], false); push(after, b[j], false); i++; j++ }
+    else if (j < b.length && (i === a.length || lcs[i][j + 1] >= lcs[i + 1][j])) push(after, b[j++], true)
+    else push(before, a[i++], true)
+  }
+  return { before, after }
+}
+
+function DiffLine({ sign, parts }: { sign: '-' | '+'; parts: Part[] }) {
+  return (
+    <div className={`diff-line ${sign === '-' ? 'diff-del' : 'diff-add'}`}>
+      <span className="diff-sign" aria-hidden="true">{sign}</span>
+      <span className="diff-text">
+        {parts.length ? parts.map((part, index) => part.changed
+          ? (sign === '-' ? <del key={index}>{part.text}</del> : <ins key={index}>{part.text}</ins>)
+          : <span key={index}>{part.text}</span>) : <em>(empty)</em>}
+      </span>
+    </div>
+  )
+}
+
+function Summary({ text, title }: { text: string; title?: string }) {
+  return <p className="history-title"><strong>{text}</strong>{title ? <> · {title}</> : null}</p>
+}
+
+function Description({ action, detail }: Change) {
+  if (action === 'comment') {
+    const { before, after } = wordDiff(String(detail.from ?? ''), String(detail.to ?? ''))
+    return (
+      <>
+        <Summary text="Comment edited" title={detail.title} />
+        <div className="diff" role="group" aria-label="Changes">
+          <DiffLine sign="-" parts={before} />
+          <DiffLine sign="+" parts={after} />
+        </div>
+      </>
+    )
+  }
+  if (action === 'placeholder') return <Summary text="Placeholder added" title={detail.title} />
+  if (action === 'swap') {
+    return (
+      <>
+        <Summary text="Order changed" />
+        <div className="diff" role="group" aria-label="Changes">
+          <DiffLine sign="-" parts={[{ text: `${detail.from}. ${detail.title}`, changed: false }]} />
+          <DiffLine sign="+" parts={[{ text: `${detail.to}. ${detail.title}  (swapped with ${detail.other})`, changed: false }]} />
+        </div>
+      </>
+    )
+  }
+  if (action === 'restore') return <Summary text="Rolled back" title={`to before ${new Date(String(detail.to)).toLocaleString()}`} />
+  return <Summary text="Setlist changed" />
 }
 
 export function SharedSetlistHistory({ token, disabled, onRestored }: {
@@ -50,7 +112,7 @@ export function SharedSetlistHistory({ token, disabled, onRestored }: {
           {changes.map((change) => (
             <li key={change.id}>
               <time dateTime={change.created_at}>{new Date(change.created_at).toLocaleString()}</time>
-              <span>{describe(change)}</span>
+              <Description {...change} />
               <button type="button" className="link" disabled={disabled || busy}
                 onClick={() => void restore(change)}>Roll back to before this</button>
             </li>
