@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
+import { OFFLINE_WRITE_MESSAGE } from '../lib/offlineFetch'
+import { isConnectionFailure, loadSharedFile, loadSharedList, saveSharedFile, saveSharedList } from '../lib/sharedOffline'
 import { sharedStorageClient } from '../supabase'
 import { PDF_STORAGE_BUCKET } from '../config'
 import { exportFile } from '../lib/exportFile'
@@ -20,29 +22,53 @@ export function SharedSetlistPage({ token }: { token: string }) {
   const [placeholder, setPlaceholder] = useState('')
   const [downloading, setDownloading] = useState<string | null>(null)
   const [playing, setPlaying] = useState(false)
+  const [savedAt, setSavedAt] = useState<string | null>(null)
   const busyRef = useRef(false)
   const objectUrls = useRef(new Map<string, string>())
   useEffect(() => {
     const urls = objectUrls.current
     return () => { urls.forEach((url) => URL.revokeObjectURL(url)); urls.clear() }
   }, [])
+  const fetchScore = useCallback(async (path: string): Promise<Blob> => {
+    const saved = await loadSharedFile(token, path)
+    if (saved) return saved
+    const { data, error: failure } = await sharedStorageClient(token).storage.from(PDF_STORAGE_BUCKET).download(path)
+    if (failure) throw failure
+    if (!data) throw new Error('The score could not be opened.')
+    await saveSharedFile(token, path, data)
+    return data
+  }, [token])
   const scoreUrl = useCallback(async (score: PieceScore) => {
     const cached = objectUrls.current.get(score.pdf_path)
     if (cached) return cached
-    const { data, error: failure } = await sharedStorageClient(token).storage.from(PDF_STORAGE_BUCKET).download(score.pdf_path)
-    if (failure) throw failure
-    if (!data) throw new Error('The score could not be opened.')
-    const url = URL.createObjectURL(data)
+    const url = URL.createObjectURL(await fetchScore(score.pdf_path))
     objectUrls.current.set(score.pdf_path, url)
     return url
-  }, [token])
+  }, [fetchScore])
   const load = useCallback(async () => {
     const { data, error: failure } = await sharedStorageClient(token).rpc('sm_shared_setlist', { share_token: token })
-    if (failure) { setError(failure.message); return false }
-    setList(data as SharedList)
+    if (failure) {
+      const saved = isConnectionFailure(failure.message) ? await loadSharedList<SharedList>(token) : null
+      if (!saved) { setError(failure.message); return false }
+      setList(saved.list)
+      setSavedAt(saved.savedAt)
+      setError('')
+      return true
+    }
+    const fresh = data as SharedList
+    setList(fresh)
+    setSavedAt(null)
     setError('')
+    void saveSharedList(token, fresh)
+    // Keep every score on the device so the setlist can be played without a connection.
+    void (async () => {
+      for (const entry of fresh.entries) {
+        if (!entry.score_path || await loadSharedFile(token, entry.score_path)) continue
+        try { await fetchScore(entry.score_path) } catch { return }
+      }
+    })()
     return true
-  }, [token])
+  }, [token, fetchScore])
 
   useEffect(() => { void load() }, [load])
 
@@ -53,7 +79,7 @@ export function SharedSetlistPage({ token }: { token: string }) {
     setError('')
     try {
       const { error: failure } = await sharedStorageClient(token).rpc('sm_shared_setlist_edit', { share_token: token, ...args })
-      if (failure) { setError(failure.message); return false }
+      if (failure) { setError(isConnectionFailure(failure.message) ? OFFLINE_WRITE_MESSAGE : failure.message); return false }
       await load()
       return true
     } finally { busyRef.current = false; setBusy(false) }
@@ -69,9 +95,7 @@ export function SharedSetlistPage({ token }: { token: string }) {
     setDownloading(entry.id)
     setError('')
     try {
-      const { data, error: failure } = await sharedStorageClient(token).storage.from(PDF_STORAGE_BUCKET).download(entry.score_path)
-      if (failure) throw failure
-      if (!data) throw new Error('The score could not be downloaded.')
+      const data = await fetchScore(entry.score_path)
       const extension = scoreExtension(new Uint8Array(await data.slice(0, 16).arrayBuffer()))
       const name = Array.from(entry.title, (char) => char.charCodeAt(0) < 32 ? ' ' : char)
         .join('').replace(/[\\/:*?"<>|]+/g, ' ').trim().slice(0, 100) || 'score'
@@ -101,6 +125,7 @@ export function SharedSetlistPage({ token }: { token: string }) {
       {error && <div className="error" role="alert">{error}</div>}
       {!list && !error && <p role="status">Loading shared setlist…</p>}
       {list && <>
+        {savedAt && <p role="status">Offline – showing the copy saved {new Date(savedAt).toLocaleString()}. Changes need a connection.</p>}
         {list.archived && <p>This setlist is archived and cannot be edited.</p>}
         <ol className="shared-setlist-entries">
           {list.entries.map((entry, index) => (
