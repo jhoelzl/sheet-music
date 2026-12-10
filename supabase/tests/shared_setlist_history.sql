@@ -1,7 +1,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path = public, extensions;
-select plan(10);
+select plan(15);
 
 insert into auth.users (id, aud, role, email) values
   ('00000000-0000-0000-0000-000000000021', 'authenticated', 'authenticated', 'history-owner@example.test');
@@ -38,6 +38,16 @@ select is(public.sm_shared_setlist_history('history-secret')->0->>'action', 'res
 -- A rollback can be rolled back.
 select public.sm_shared_setlist_restore('history-secret', (public.sm_shared_setlist_history('history-secret')->0->>'id')::bigint);
 select is(jsonb_array_length(public.sm_shared_setlist('history-secret')->'entries'), 2, 'rollback can be undone');
+
+-- Placeholders can be renamed; tunes cannot, and rollbacks restore the old name.
+select is((select count(*)::int from jsonb_array_elements(public.sm_shared_setlist('history-secret')->'entries') e where (e->>'is_placeholder')::boolean), 1, 'placeholders are flagged');
+select public.sm_shared_setlist_edit('history-secret', 'rename',
+  (select (e->>'id')::uuid from jsonb_array_elements(public.sm_shared_setlist('history-secret')->'entries') e where (e->>'is_placeholder')::boolean), null, '  Break  ');
+select is((select e->>'title' from jsonb_array_elements(public.sm_shared_setlist('history-secret')->'entries') e where (e->>'is_placeholder')::boolean), 'Break', 'placeholder renamed');
+select throws_ok($$select public.sm_shared_setlist_edit('history-secret', 'rename', '60000000-0000-0000-0000-000000000021', null, 'Nope')$$, 'P0001', 'Placeholder not found', 'tunes cannot be renamed');
+select throws_ok($$select public.sm_shared_setlist_edit('history-secret', 'rename', null, null, ' ')$$, 'P0001', 'Placeholder is required', 'empty name rejected');
+select public.sm_shared_setlist_restore('history-secret', (public.sm_shared_setlist_history('history-secret')->0->>'id')::bigint);
+select is((select e->>'title' from jsonb_array_elements(public.sm_shared_setlist('history-secret')->'entries') e where (e->>'is_placeholder')::boolean), 'Encore', 'rollback restores the old name');
 
 select * from finish();
 rollback;

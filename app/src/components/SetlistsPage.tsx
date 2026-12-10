@@ -428,6 +428,18 @@ export function SetlistsPage({ lib }: { lib: LibraryData }) {
     })
   }
 
+  const renamePlaceholder = (entry: SetlistEntry) => {
+    if (!selectedId) return
+    const value = window.prompt('Rename placeholder', entry.placeholder ?? '')?.trim()
+    if (!value || value === entry.placeholder) return
+    if (busyRef.current) { setError('Wait for the current change before renaming.'); return }
+    void perform(async () => {
+      const { error: saveError } = await supabase.from('sm_setlist_pieces').update({ placeholder: value }).eq('setlist_id', selectedId).eq('id', entry.id)
+      if (saveError) { setError(saveError.message); return }
+      updateMembers(selectedId, (current) => current.map((item) => item.id === entry.id ? { ...item, placeholder: value } : item))
+    })
+  }
+
   /** Choose which of a tune's scores this setlist entry plays. */
   const saveEntryScore = (entry: SetlistEntry, score_id: string | null) => {
     if (!selectedId) return
@@ -750,6 +762,10 @@ export function SetlistsPage({ lib }: { lib: LibraryData }) {
                           </> : <small>Placeholder</small>}
                         </span>
                         <div className="setlist-piece-actions">
+                          {!piece && (
+                            <button type="button" className="icon-btn" aria-label={`Rename ${title}`} title="Rename placeholder" disabled={entriesDisabled}
+                              onClick={() => renamePlaceholder(entry)}>{EditIcon}</button>
+                          )}
                           {piece && (
                             <button type="button" className="icon-btn" aria-label={`Open score for ${title}`} title={chosenScore ? 'Open the score' : 'No PDF attached to this tune'}
                               disabled={!chosenScore} onClick={() => void lib.openPdf(piece, chosenScore ?? undefined)}>{PdfIcon}</button>

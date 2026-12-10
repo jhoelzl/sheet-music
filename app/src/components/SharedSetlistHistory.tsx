@@ -60,6 +60,18 @@ function Description({ action, detail }: Change) {
       </>
     )
   }
+  if (action === 'rename') {
+    const { before, after } = wordDiff(String(detail.from ?? ''), String(detail.to ?? ''))
+    return (
+      <>
+        <Summary text="Placeholder renamed" />
+        <div className="diff" role="group" aria-label="Changes">
+          <DiffLine sign="-" parts={before} />
+          <DiffLine sign="+" parts={after} />
+        </div>
+      </>
+    )
+  }
   if (action === 'placeholder') return <Summary text="Placeholder added" title={detail.title} />
   if (action === 'swap') {
     return (

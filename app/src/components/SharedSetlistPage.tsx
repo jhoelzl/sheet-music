@@ -13,7 +13,7 @@ import type { PlayerEntry } from './SetlistPlayer'
 import type { Piece, PieceScore } from '../supabase'
 import { PlayIcon } from './icons'
 
-type Entry = { id: string; title: string; comment: string | null; musical_key: string | null; score_path: string | null }
+type Entry = { id: string; title: string; is_placeholder?: boolean; comment: string | null; musical_key: string | null; score_path: string | null }
 type SharedList = { name: string; archived: boolean; entries: Entry[] }
 
 export function SharedSetlistPage({ token }: { token: string }) {
@@ -140,6 +140,11 @@ export function SharedSetlistPage({ token }: { token: string }) {
           {list.entries.map((entry, index) => (
             <li key={entry.id}>
               <strong>{entry.title}</strong>{' '}
+              {entry.is_placeholder && <button type="button" className="link" aria-label={`Rename ${entry.title}`} disabled={busy || list.archived}
+                onClick={() => {
+                  const value = window.prompt('Rename placeholder', entry.title)?.trim()
+                  if (value && value !== entry.title) void edit({ action: 'rename', entry_id: entry.id, value })
+                }}>Rename</button>}{' '}
               {entry.musical_key && <span>{entry.musical_key}</span>}{' '}
               {entry.score_path && <button type="button" className="link" disabled={downloading !== null}
                 onClick={() => void download(entry)}>{downloading === entry.id ? 'Downloading…' : 'Download Score'}</button>}{' '}

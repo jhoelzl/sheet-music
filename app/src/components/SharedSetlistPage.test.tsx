@@ -115,6 +115,19 @@ describe('shared setlist', () => {
     expect(within(player).getByText('Tune 2 of 2')).toBeTruthy()
   })
 
+  it('renames a placeholder but not a tune', async () => {
+    const user = userEvent.setup()
+    vi.spyOn(window, 'prompt').mockReturnValue(' Announcements ')
+    rpc.mockImplementation(async (name: string) => name === 'sm_shared_setlist'
+      ? { data: { name: 'Gig', archived: false, entries: [
+        { id: 'a', title: 'Break', comment: null, is_placeholder: true }, { id: 'b', title: 'Tune', comment: null, is_placeholder: false }] }, error: null }
+      : { data: null, error: null })
+    render(<SharedSetlistPage token="secret" />)
+    expect(screen.queryByRole('button', { name: 'Rename Tune' })).toBeNull()
+    await user.click(await screen.findByRole('button', { name: 'Rename Break' }))
+    expect(rpc).toHaveBeenCalledWith('sm_shared_setlist_edit', expect.objectContaining({ action: 'rename', entry_id: 'a', value: 'Announcements' }))
+  })
+
   it('lists changes in a history tab and rolls back to before a change', async () => {
     const user = userEvent.setup()
     vi.spyOn(window, 'confirm').mockReturnValue(true)

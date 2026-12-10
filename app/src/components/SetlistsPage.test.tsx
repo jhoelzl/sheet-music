@@ -447,6 +447,17 @@ describe('setlists page', () => {
     expect(tabs.map((button) => button.textContent)).toEqual(['Saturday', 'Jam night'])
   })
 
+  it('renames a placeholder', async () => {
+    mocks.setlists = [{ id: 's1', name: 'Gig', position: 0, archived_at: null }]
+    mocks.members = [{ id: 'e1', setlist_id: 's1', piece_id: null, position: 0, placeholder: 'Break', comment: null }]
+    vi.spyOn(window, 'prompt').mockReturnValue('  Announcements ')
+    const user = userEvent.setup()
+    render(<SetlistsPage lib={lib} />)
+    await user.click(await screen.findByRole('button', { name: 'Rename Break' }))
+    await waitFor(() => expect(mocks.members[0].placeholder).toBe('Announcements'))
+    expect(await screen.findByText('Announcements')).toBeTruthy()
+  })
+
   it('persists comments and repeatable placeholders with independent order', async () => {
     mocks.setlists = [{ id: 's1', name: 'Gig', position: 0, archived_at: null }]
     mocks.members = [{ id: 'e1', setlist_id: 's1', piece_id: 'p1', position: 0, placeholder: null, comment: null }]
