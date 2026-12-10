@@ -221,11 +221,18 @@ export function SharedSetlistPage({ token }: { token: string }) {
           </div>
         )}
         {view === 'export' && (
-          <p className="shared-setlist-exports">
-            <button type="button" className="link" disabled={exporting || !list.entries.length} onClick={() => void exportSetlist('pdf')}>Export PDF</button>{' '}
-            <button type="button" className="link" disabled={exporting || !list.entries.length} onClick={() => void exportSetlist('markdown')}>Export Markdown</button>{' '}
-            <button type="button" className="link" disabled={exporting || !list.entries.some((entry) => entry.score_path)} onClick={() => void exportScores()}>Export scores (ZIP)</button>
-          </p>
+          <div className="shared-export-actions">
+            <button type="button" className="btn shared-export-btn" disabled={exporting || !list.entries.length} onClick={() => void exportSetlist('pdf')}>
+              <strong>Export PDF</strong><span>Printable setlist with notes</span>
+            </button>
+            <button type="button" className="btn shared-export-btn" disabled={exporting || !list.entries.length} onClick={() => void exportSetlist('markdown')}>
+              <strong>Export Markdown</strong><span>Plain text setlist with notes</span>
+            </button>
+            <button type="button" className="btn shared-export-btn" disabled={exporting || !list.entries.some((entry) => entry.score_path)} onClick={() => void exportScores()}>
+              <strong>Export scores (ZIP)</strong><span>All selected scores, in setlist order</span>
+            </button>
+            {exporting && <p role="status">Preparing export…</p>}
+          </div>
         )}
         {view === 'history' && <SharedSetlistHistory token={token} disabled={list.archived || busy}
           onRestored={async () => { if (await load()) setView('list') }} />}

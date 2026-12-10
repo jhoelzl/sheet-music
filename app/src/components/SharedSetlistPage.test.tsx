@@ -148,7 +148,7 @@ describe('shared setlist', () => {
       : { data: null, error: null })
     render(<SharedSetlistPage token="secret" />)
     await user.click(await screen.findByRole('tab', { name: 'Export' }))
-    await user.click(screen.getByRole('button', { name: 'Export Markdown' }))
+    await user.click(screen.getByRole('button', { name: /^Export Markdown/ }))
     await waitFor(() => expect(exportFile).toHaveBeenCalledWith(expect.any(Blob), 'Gig.md'))
     const text = await (exportFile.mock.calls[0][0] as Blob).text()
     expect(text).toContain('## 1. Tune')
@@ -164,7 +164,7 @@ describe('shared setlist', () => {
     download.mockResolvedValue({ data: new Blob(['%PDF-1.4']), error: null })
     render(<SharedSetlistPage token="secret" />)
     await user.click(await screen.findByRole('tab', { name: 'Export' }))
-    await user.click(screen.getByRole('button', { name: 'Export scores (ZIP)' }))
+    await user.click(screen.getByRole('button', { name: /^Export scores \(ZIP\)/ }))
     await waitFor(() => expect(exportFile).toHaveBeenCalledWith(expect.any(Blob), 'Gig scores.zip'))
   })
 
