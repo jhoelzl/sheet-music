@@ -98,6 +98,7 @@ export function SharedSetlistPage({ token }: { token: string }) {
       {error && <div className="error" role="alert">{error}</div>}
       {!list && !error && <p role="status">Loading shared setlist…</p>}
       {list && <>
+        <button type="button" className="btn primary" disabled={!list.entries.length} onClick={() => setPlaying(true)}>{PlayIcon} Play</button>
         {list.archived && <p>This setlist is archived and cannot be edited.</p>}
         <ol className="shared-setlist-entries">
           {list.entries.map((entry, index) => (
@@ -115,7 +116,6 @@ export function SharedSetlistPage({ token }: { token: string }) {
             </li>
           ))}
         </ol>
-        <button type="button" className="btn primary" disabled={!list.entries.length} onClick={() => setPlaying(true)}>{PlayIcon} Play</button>
         <form onSubmit={addPlaceholder}>
           <label>Placeholder<input value={placeholder} onChange={(event) => setPlaceholder(event.target.value)} /></label>{' '}
           <button type="submit" className="btn" disabled={busy || list.archived || !placeholder.trim()}>Add placeholder</button>
