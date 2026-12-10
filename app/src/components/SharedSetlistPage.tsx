@@ -6,6 +6,7 @@ import { sharedStorageClient } from '../supabase'
 import { PDF_STORAGE_BUCKET } from '../config'
 import { exportFile } from '../lib/exportFile'
 import { downloadSetlistMarkdown, downloadSetlistPdf, downloadSetlistScores, scoreExtension } from '../lib/setlistExport'
+import { PauseIcon } from './icons'
 import { ShareQr } from './ShareQr'
 import { SetlistComment } from './SetlistComment'
 import { SharedSetlistHistory } from './SharedSetlistHistory'
@@ -240,7 +241,7 @@ export function SharedSetlistPage({ token }: { token: string }) {
         {list.archived && <p>This setlist is archived and cannot be edited.</p>}
         <ol className="shared-setlist-entries" ref={listRef}>
           {list.entries.map((entry, index) => (
-            <li key={entry.id} className={dragging.draggingRow === index ? 'dragging' : undefined} style={dragging.rowStyle(index)}>
+            <li key={entry.id} className={[dragging.draggingRow === index ? 'dragging' : '', entry.is_placeholder ? 'cue' : ''].filter(Boolean).join(' ') || undefined} style={dragging.rowStyle(index)}>
               <button type="button" className="setlist-drag-handle" aria-label={`Reorder ${entry.title}`} disabled={!reorderable}
                 aria-keyshortcuts="ArrowUp ArrowDown" title="Drag or use arrow keys to reorder"
                 onKeyDown={(event) => {
@@ -249,6 +250,7 @@ export function SharedSetlistPage({ token }: { token: string }) {
                   const target = index + (event.key === 'ArrowUp' ? -1 : 1)
                   if (target >= 0 && target < list.entries.length) moveByKey(index, target - index)
                 }} {...dragging.handleProps(index)}>{GripIcon}</button>
+              {entry.is_placeholder && <span className="setlist-marker" aria-hidden="true">{PauseIcon}</span>}
               <strong>{entry.title}</strong>{' '}
               {entry.is_placeholder && <button type="button" className="link" aria-label={`Rename ${entry.title}`} disabled={busy || list.archived}
                 onClick={() => {

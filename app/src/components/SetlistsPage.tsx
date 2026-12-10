@@ -759,11 +759,11 @@ export function SetlistsPage({ lib }: { lib: LibraryData }) {
                           {piece ? <>
                             {pieceSecondaryText(piece) && <span>{pieceSecondaryText(piece)}</span>}
                             <small>{lib.composerNamesOf(piece)}{piece.musical_key ? ` · ${piece.musical_key}` : ''}</small>
-                          </> : <small>Placeholder</small>}
+                          </> : <small>Break or announcement</small>}
                         </span>
                         <div className="setlist-piece-actions">
                           {!piece && (
-                            <button type="button" className="icon-btn" aria-label={`Rename ${title}`} title="Rename placeholder" disabled={entriesDisabled}
+                            <button type="button" className="icon-btn" aria-label={`Rename ${title}`} title="Rename" disabled={entriesDisabled}
                               onClick={() => renamePlaceholder(entry)}>{EditIcon}</button>
                           )}
                           {piece && (

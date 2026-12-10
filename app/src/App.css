@@ -744,7 +744,7 @@ button.tag:hover, button.tag.on { border-color: var(--accent-strong); background
 .setlist-empty-cue p { margin: 0; max-width: 38ch; color: var(--muted); font-size: 14px; line-height: 1.4; }
 .setlist-order { display: grid; padding: 8px 0 24px; margin: 0; list-style: none; }
 .setlist-order > li { display: flex; flex-direction: column; gap: 8px; min-width: 0; padding: 12px 0; background: var(--surface); border-bottom: 1px solid var(--line); transition: transform .16s ease, box-shadow .16s ease; }
-.setlist-order li.placeholder { background: var(--subtle); }
+.setlist-order li.placeholder { background: var(--subtle); border-left: 3px dashed var(--line-strong); padding-left: 8px; }
 .setlist-order li.dragging { position: relative; z-index: 2; transition: none; border-color: var(--accent-line); background: var(--surface); box-shadow: 0 12px 28px rgba(0, 0, 0, .12); }
 .setlist-order li.placeholder.dragging { border-style: dashed; background: var(--surface); }
 .setlist-row-main { display: flex; align-items: center; gap: 10px; min-width: 0; width: 100%; }
@@ -757,7 +757,8 @@ button.tag:hover, button.tag.on { border-color: var(--accent-strong); background
 .setlist-piece-copy { display: grid; flex: 1; min-width: 0; gap: 2px; }
 .setlist-piece-copy strong { font-size: 15px; overflow-wrap: anywhere; }
 .setlist-piece-copy > span, .setlist-piece-copy small { color: var(--muted); font-size: 12px; overflow-wrap: anywhere; }
-.setlist-order li.placeholder .setlist-piece-copy strong { font-style: italic; }
+.setlist-order li.placeholder .setlist-piece-copy strong { font-style: italic; font-weight: 500; }
+.setlist-order li.placeholder .setlist-piece-copy small { text-transform: uppercase; letter-spacing: .04em; font-size: 11px; }
 .setlist-order li.placeholder .setlist-piece-copy small { font-size: 12px; }
 .setlist-piece-copy .setlist-comment { min-height: 40px; margin-top: 4px; font-size: 12px; }
 .setlist-piece-actions { display: flex; align-items: center; gap: 4px; flex-shrink: 0; }
@@ -913,3 +914,7 @@ button.tag:hover, button.tag.on { border-color: var(--accent-strong); background
 .shared-export-btn { display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 2px; height: auto; min-height: 64px; width: 100%; padding: 12px 16px; text-align: left; white-space: normal; }
 .shared-export-btn strong { font-size: 16px; }
 .shared-export-btn span { font-size: 13px; color: var(--muted); }
+
+.shared-setlist-entries > li.cue { background: var(--subtle); border-left: 3px dashed var(--line-strong); padding-left: 8px; }
+.shared-setlist-entries > li.cue strong { font-style: italic; font-weight: 500; }
+.shared-setlist-entries .setlist-marker { display: inline-grid; vertical-align: middle; flex: none; width: 24px; height: 24px; }
