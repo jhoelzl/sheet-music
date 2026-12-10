@@ -196,6 +196,7 @@ export function useLibrary(defaults: UserSettings = DEFAULT_USER_SETTINGS, userI
       list.push(score)
       scoresByPiece.set(score.piece_id, list)
     }
+    for (const scores of scoresByPiece.values()) scores.sort((a, b) => a.position - b.position || a.id.localeCompare(b.id))
     setPieces((p.data ?? []).map((piece) => {
       const composerIds = composerIdsByPiece.get(piece.id) ?? []
       return withScores({ ...piece, composer_ids: [piece.composer_id, ...composerIds.filter((id) => id !== piece.composer_id)] }, scoresByPiece.get(piece.id) ?? [])
