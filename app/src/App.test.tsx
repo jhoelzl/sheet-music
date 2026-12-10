@@ -81,18 +81,26 @@ describe('app navigation', () => {
     expect(within(navigation).getByRole('button', { name: 'Settings' }).getAttribute('aria-current')).toBe('page')
   })
 
-  it('keeps the shared link through sign-in and lets the recipient leave it', async () => {
+  it('opens shared links without signing in and returns to login when closed', async () => {
     window.history.replaceState(null, '', '/#share=secret')
     mocks.getSession.mockResolvedValue({ data: { session: null }, error: null })
     const user = userEvent.setup()
     render(<App />)
-    expect(await screen.findByText('Login content')).toBeTruthy()
-    const callback = mocks.onAuthStateChange.mock.calls[0][0]
-    act(() => callback('SIGNED_IN', { user: { id: 'u1' } }))
     expect(await screen.findByText(/Shared link secret/)).toBeTruthy()
+    expect(screen.queryByText('Login content')).toBeNull()
     await user.click(screen.getByRole('button', { name: 'Close shared setlist' }))
     expect(window.location.hash).toBe('')
-    expect(screen.getByText('Library content')).toBeTruthy()
+    expect(await screen.findByText('Login content')).toBeTruthy()
+  })
+
+  it('shows a shared link even if session initialization fails', async () => {
+    window.history.replaceState(null, '', '/#share=secret')
+    mocks.getSession.mockResolvedValue({ data: { session: null }, error: { message: 'Session unavailable' } })
+    vi.spyOn(console, 'error').mockImplementation(() => undefined)
+    render(<App />)
+    expect(await screen.findByText(/Shared link secret/)).toBeTruthy()
+    await waitFor(() => expect(mocks.getSession).toHaveBeenCalled())
+    expect(screen.queryByText('Login content')).toBeNull()
   })
 
   it('lets this device opt in and shows remaining downloads above the app', async () => {

@@ -229,7 +229,14 @@ export default function App() {
       </header>
       {offline && <div className="offline-banner" role="status">Offline – read-only. Saved setlists can still be played.</div>}
       <main>
-        {auth.status === 'loading' ? (
+        {sharedToken ? (
+          <SharedSetlistPage key={sharedToken} token={sharedToken} onClose={() => {
+            const url = new URL(window.location.href)
+            url.hash = ''
+            window.history.replaceState(window.history.state, '', url)
+            setSharedToken(null)
+          }} />
+        ) : auth.status === 'loading' ? (
           <div className="auth-wrap"><div className="panel auth-card" role="status">Loading your session…</div></div>
         ) : auth.status === 'error' ? (
           <div className="auth-wrap">
@@ -238,13 +245,6 @@ export default function App() {
               <button type="button" className="btn primary" onClick={() => { setAuth({ status: 'loading' }); setAuthAttempt((attempt) => attempt + 1) }}>Try again</button>
             </div>
           </div>
-        ) : session && sharedToken ? (
-          <SharedSetlistPage key={sharedToken} token={sharedToken} onClose={() => {
-            const url = new URL(window.location.href)
-            url.hash = ''
-            window.history.replaceState(window.history.state, '', url)
-            setSharedToken(null)
-          }} />
         ) : session ? userSettings.state.status === 'loading' ? (
           <div className="auth-wrap"><div className="panel auth-card" role="status">Loading your settings…</div></div>
         ) : <AuthenticatedContent key={`${session.user.id}:${userSettings.state.status}`} page={page} isIOS={isIOS} onLessonDirty={setLessonDirty} userId={session.user.id} settingsState={userSettings.state} saveSettings={userSettings.save} retrySettings={userSettings.retry} autoOffline={autoOffline} /> : <Login />}
