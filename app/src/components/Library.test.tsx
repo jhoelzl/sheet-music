@@ -25,6 +25,9 @@ const mocks = vi.hoisted(() => ({
   pieces: [] as Record<string, unknown>[],
   scores: [] as Record<string, unknown>[],
   composerLinks: [] as { piece_id: string; composer_id: string; position: number }[],
+  setlists: [] as { id: string; name: string; archived_at: string | null }[],
+  setlistEntries: [] as { setlist_id: string; piece_id: string | null }[],
+  failSetlists: false,
   materials: [] as { id: string; title: string; pdf_path: string; tags: string[] }[],
   lessons: [] as { id: string; title: string; lesson_date: string; notes: string }[],
   lessonGroups: [] as { id: string; teacher_name: string; instrument: string }[],
@@ -112,6 +115,9 @@ describe('focused library', () => {
     mocks.pieces = [{ id: 'p1', composer_id: 'c1', title: 'Romance', catalogue_number: 'Op. 28 No. 1', subtitle: 'Étude', tags: ['calm'], play_progress: 50, links: [] }]
     mocks.scores = [{ id: 's1', piece_id: 'p1', pdf_path: 'romance.pdf', pdf_pages: 2, musical_key: 'C major', instrument: 'piano', lead_sheet: false, tags: ['piano'], position: 0 }]
     mocks.composerLinks = [{ piece_id: 'p1', composer_id: 'c1', position: 0 }]
+    mocks.setlists = [{ id: 'sl1', name: 'Concert', archived_at: null }]
+    mocks.setlistEntries = []
+    mocks.failSetlists = false
     mocks.materials = []
     mocks.lessons = []
     mocks.lessonGroups = []
@@ -162,11 +168,11 @@ describe('focused library', () => {
                   : table === 'sm_lesson_groups'
                     ? mocks.lessonGroups
                     : table === 'sm_setlists'
-                      ? [{ id: 'sl1', name: 'Concert' }]
+                      ? mocks.setlists
                       : table === 'sm_setlist_pieces'
-                        ? []
+                        ? mocks.setlistEntries
                 : []
-        const result = { data, error: null }
+        const result = { data, error: table === 'sm_setlists' && mocks.failSetlists ? { message: 'Network error' } : null }
         const promise = Promise.resolve(result)
         if (table === 'sm_setlists' || table === 'sm_setlist_pieces') {
           const query = {
@@ -324,6 +330,76 @@ describe('focused library', () => {
     await user.click(screen.getByRole('button', { name: 'Clear filters' }))
     expect(screen.getByText('Romance', { selector: 'summary strong' })).toBeTruthy()
     expect(screen.getByRole('button', { name: 'Filters' })).toBeTruthy()
+  })
+
+  it('filters all library views by active or archived setlist and combines with search', async () => {
+    mocks.pieces = [
+      { id: 'p1', composer_id: 'c1', title: 'Romance', play_progress: 0 },
+      { id: 'p2', composer_id: 'c1', title: 'Waltz', play_progress: 0 },
+      { id: 'p3', composer_id: 'c1', title: 'Sonata', play_progress: 0 },
+    ]
+    mocks.setlists = [{ id: 'sl1', name: 'Concert', archived_at: null }, { id: 'sl2', name: 'Old gig', archived_at: '2026-01-01' }]
+    mocks.setlistEntries = [
+      { setlist_id: 'sl1', piece_id: 'p1' }, { setlist_id: 'sl1', piece_id: 'p2' },
+      { setlist_id: 'sl1', piece_id: null }, { setlist_id: 'sl2', piece_id: 'p3' },
+    ]
+    const user = userEvent.setup()
+    render(<TestLibrary />)
+    await screen.findByText('Romance', { selector: 'summary strong' })
+    await user.click(screen.getByRole('button', { name: 'Filters' }))
+    const select = await screen.findByRole('combobox', { name: 'Filter by setlist' })
+    await waitFor(() => expect(within(select).getByRole('option', { name: 'Concert' })).toBeTruthy())
+    await user.selectOptions(select, 'sl1')
+    expect(screen.getByRole('button', { name: 'Filters (1)' })).toBeTruthy()
+    expect(screen.getByText('Romance', { selector: 'summary strong' })).toBeTruthy()
+    expect(screen.getByText('Waltz', { selector: 'summary strong' })).toBeTruthy()
+    expect(screen.queryByText('Sonata', { selector: 'summary strong' })).toBeNull()
+    expect(new URLSearchParams(location.search).get('librarySetlist')).toBe('sl1')
+    await user.type(screen.getByRole('textbox', { name: 'Search pieces' }), 'waltz')
+    expect(screen.queryByText('Romance', { selector: 'summary strong' })).toBeNull()
+    expect(screen.getByText('Waltz', { selector: 'summary strong' })).toBeTruthy()
+    await user.clear(screen.getByRole('textbox', { name: 'Search pieces' }))
+    for (const view of ['table', 'grid', 'board', 'grouped', 'list']) {
+      await user.selectOptions(screen.getByRole('combobox', { name: 'View' }), view)
+      expect(screen.queryByText('Sonata')).toBeNull()
+      expect(screen.getByText('Waltz')).toBeTruthy()
+    }
+    await user.selectOptions(select, 'sl2')
+    expect(screen.getByText('Sonata', { selector: 'summary strong' })).toBeTruthy()
+    expect(screen.queryByText('Romance', { selector: 'summary strong' })).toBeNull()
+    await user.click(screen.getByRole('button', { name: 'Clear filters' }))
+    expect(screen.getByText('Romance', { selector: 'summary strong' })).toBeTruthy()
+    expect(new URLSearchParams(location.search).has('librarySetlist')).toBe(false)
+  })
+
+  it('reports an unavailable setlist instead of showing an unfiltered library', async () => {
+    mocks.failSetlists = true
+    window.history.replaceState(null, '', '/?librarySetlist=sl1')
+    const user = userEvent.setup()
+    render(<TestLibrary />)
+    expect((await screen.findByRole('alert')).textContent).toContain('Could not load setlists')
+    expect(screen.queryByText('Romance', { selector: 'summary strong' })).toBeNull()
+    mocks.failSetlists = false
+    await user.click(screen.getByRole('button', { name: 'Retry' }))
+    expect(await screen.findByText('No pieces found')).toBeTruthy()
+    await user.click(screen.getByRole('button', { name: 'Clear filters' }))
+    expect(screen.getByText('Romance', { selector: 'summary strong' })).toBeTruthy()
+  })
+
+  it('only browses scores belonging to the selected setlist', async () => {
+    mocks.pieces.push({ id: 'p2', composer_id: 'c1', title: 'Waltz', play_progress: 0 })
+    mocks.scores.push({ id: 's2', piece_id: 'p2', pdf_path: 'waltz.pdf', tags: ['piano'], position: 0 })
+    mocks.setlistEntries = [{ setlist_id: 'sl1', piece_id: 'p2' }]
+    const user = userEvent.setup()
+    render(<TestLibrary />)
+    await screen.findByText('Romance', { selector: 'summary strong' })
+    await user.click(screen.getByRole('button', { name: 'Filters' }))
+    const select = screen.getByRole('combobox', { name: 'Filter by setlist' })
+    await waitFor(() => expect(within(select).getByRole('option', { name: 'Concert' })).toBeTruthy())
+    await user.selectOptions(select, 'sl1')
+    await user.click(screen.getByRole('button', { name: 'Browse scores' }))
+    const dialog = await screen.findByRole('dialog', { name: 'PDF: Waltz' })
+    expect(within(dialog).getByText('1 / 1')).toBeTruthy()
   })
 
   it('filters pieces by score tags and piece tags in the same tag filter', async () => {

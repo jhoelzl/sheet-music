@@ -2,10 +2,10 @@ import { createContext, useContext, useEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import { supabase } from '../supabase'
 
-type Setlist = { id: string; name: string }
+type Setlist = { id: string; name: string; archived_at: string | null }
 type Entry = { setlist_id: string; piece_id: string | null }
-type State = { status: 'loading' } | { status: 'error'; message: string } | { status: 'ready'; setlists: Setlist[]; entries: Entry[] }
-type Data = { state: State; retry: () => void; add: (pieceId: string, setlistId: string) => Promise<void> }
+export type SetlistPickerState = { status: 'loading' } | { status: 'error'; message: string } | { status: 'ready'; setlists: Setlist[]; entries: Entry[] }
+type Data = { state: SetlistPickerState; retry: () => void; add: (pieceId: string, setlistId: string) => Promise<void> }
 
 const SetlistPickerContext = createContext<Data | null>(null)
 const PAGE_SIZE = 1000
@@ -16,7 +16,7 @@ function errorMessage(reason: unknown): string {
 }
 
 export function SetlistPickerData({ children }: { children: ReactNode }) {
-  const [state, setState] = useState<State>({ status: 'loading' })
+  const [state, setState] = useState<SetlistPickerState>({ status: 'loading' })
   const [attempt, setAttempt] = useState(0)
   const adding = useRef(new Set<string>())
 
@@ -28,8 +28,8 @@ export function SetlistPickerData({ children }: { children: ReactNode }) {
         const lists: Setlist[] = []
         const entries: Entry[] = []
         for (let offset = 0; ; offset += PAGE_SIZE) {
-          const result = await supabase.from('sm_setlists').select('id, name')
-            .is('archived_at', null).order('position').order('created_at').order('id').range(offset, offset + PAGE_SIZE - 1)
+          const result = await supabase.from('sm_setlists').select('id, name, archived_at')
+            .order('position').order('created_at').order('id').range(offset, offset + PAGE_SIZE - 1)
           if (!active) return
           if (result.error) throw result.error
           const rows = result.data ?? []
