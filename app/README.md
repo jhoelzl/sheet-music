@@ -71,6 +71,8 @@ entries are appended.
 Setlists and memberships load once when the library opens and refresh when
 you return to it. Archived setlists must be restored before they can be edited.
 The setlist menu starts collapsed; expand it to select, create or reorder setlists.
+In Library, open **Filters** and choose a setlist to show only its tunes.
+Archived setlists are also available, and the filter combines with search and other filters.
 When playing a setlist, linked videos are shown when a tune has no score attached.
 
 YouTube and Spotify link titles are fetched automatically when a tune is opened in

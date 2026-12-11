@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import type { Library as LibraryState } from '../hooks/useLibrary'
 import { todayISO } from '../lib/dates'
+import { useUrlOptional } from '../hooks/useUrlState'
 import { AddForms } from './AddForms'
 import { BoardView } from './BoardView'
 import { CompactPiece } from './CompactPiece'
@@ -10,15 +11,32 @@ import { PracticeCalendar } from './PracticeCalendar'
 import { TableView } from './TableView'
 import { Toolbar } from './Toolbar'
 import { UploadStatus } from './UploadStatus'
-import { SetlistPickerData } from './SetlistPickerData'
+import { SetlistPickerData, useSetlistPickerData } from './SetlistPickerData'
 
 export function Library({ lib, isIOS = false }: { lib: LibraryState; isIOS?: boolean }) {
   return <SetlistPickerData><LibraryContent lib={lib} isIOS={isIOS} /></SetlistPickerData>
 }
 
-function LibraryContent({ lib, isIOS }: { lib: LibraryState; isIOS: boolean }) {
+function LibraryContent({ lib: original, isIOS }: { lib: LibraryState; isIOS: boolean }) {
   const [showPractice, setShowPractice] = useState(false)
-  const { composers, pieces, logs, panel, setPanel, view, visible, flat, noMatches } = lib
+  const [setlistId, setSetlistId] = useUrlOptional('librarySetlist')
+  const { state: setlists, retry } = useSetlistPickerData()
+  const validSetlist = setlists.status === 'ready' && setlists.setlists.some((item) => item.id === setlistId)
+  const ids = new Set(setlists.status === 'ready' && validSetlist
+    ? setlists.entries.filter((entry) => entry.setlist_id === setlistId).map((entry) => entry.piece_id)
+    : [])
+  const selectPieces = (pieces: LibraryState['visible']) => setlistId ? pieces.filter((piece) => ids.has(piece.id)) : pieces
+  const visible = selectPieces(original.visible)
+  const flat = selectPieces(original.flat)
+  const tableRows = selectPieces(original.tableRows)
+  const filtering = original.filtering || Boolean(setlistId)
+  const lib: LibraryState = {
+    ...original, visible, flat, tableRows, filtering,
+    noMatches: original.composers.length > 0 && visible.length === 0 && (!setlistId || validSetlist),
+    clearFilters: () => { original.clearFilters(); setSetlistId(null) },
+    startScoreBrowse: () => original.startScoreBrowse(original.view === 'table' ? tableRows : flat),
+  }
+  const { composers, pieces, logs, panel, setPanel, view, noMatches } = lib
   const instrumentCount = new Set(pieces.flatMap(p => p.instruments ?? [])).size
   const todayCount = new Set(logs.filter(log => log.practiced_on === todayISO()).map(log => log.piece_id)).size
   return (
@@ -52,7 +70,9 @@ function LibraryContent({ lib, isIOS }: { lib: LibraryState; isIOS: boolean }) {
         </button>
         {showPractice && <div id="practice-activity"><PracticeCalendar logs={logs} pieces={pieces} composers={composers} /></div>}
       </section>
-      <Toolbar lib={lib} />
+      <Toolbar lib={lib} setlistId={setlistId} setSetlistId={setSetlistId} setlists={setlists} retrySetlists={retry} />
+      {setlistId && setlists.status === 'loading' && <p role="status">Loading setlists…</p>}
+      {setlistId && setlists.status === 'ready' && !validSetlist && <p role="alert">This setlist is unavailable. Clear the setlist filter to show all pieces.</p>}
 
       {!composers.length && <div className="empty"><h3>No music yet</h3><p>{isIOS ? 'Add your first composer in the Composers tab to start building your library.' : 'Add your first composer to start building your library.'}</p></div>}
       {(view !== 'grouped' || lib.filtering) && noMatches && <div className="empty"><h3>{lib.filtering ? 'No pieces found' : 'No pieces yet'}</h3><p>{lib.filtering ? 'Try clearing the filters or add a piece.' : 'Add a piece to start your collection.'}</p></div>}

@@ -3,12 +3,16 @@ import { scoresOf, type Library } from '../hooks/useLibrary'
 import { INSTRUMENTS } from '../lib/instruments'
 import { FILTERS, MISSING_DATA_FILTERS, SORTS, VIEWS } from '../lib/sorting'
 import type { SortKey, View } from '../lib/sorting'
+import type { SetlistPickerState } from './SetlistPickerData'
 
-export function Toolbar({ lib }: { lib: Library }) {
+export function Toolbar({ lib, setlistId, setSetlistId, setlists, retrySetlists }: {
+  lib: Library; setlistId: string | null; setSetlistId: (id: string | null) => void
+  setlists: SetlistPickerState; retrySetlists: () => void
+}) {
   const [filtersOpen, setFiltersOpen] = useState(false)
   const { search, setSearch, view, setView, sort, setSort, filtering, clearFilters } = lib
   const { instrumentFilter, setInstrumentFilter, filter, setFilter, missingDataFilter, setMissingDataFilter, filterTags, tagFilter, setTagFilter } = lib
-  const activeFilters = Number(instrumentFilter !== 'all') + Number(filter !== 'all') + Number(missingDataFilter !== 'all') + Number(tagFilter !== null)
+  const activeFilters = Number(instrumentFilter !== 'all') + Number(filter !== 'all') + Number(missingDataFilter !== 'all') + Number(tagFilter !== null) + Number(setlistId !== null)
   return (
     <>
       <div className="toolbar">
@@ -20,7 +24,7 @@ export function Toolbar({ lib }: { lib: Library }) {
         <button type="button" className={`btn filter-toggle${activeFilters ? ' active' : ''}`} aria-expanded={filtersOpen} aria-controls="library-filters" onClick={() => setFiltersOpen(!filtersOpen)}>
           Filters{activeFilters > 0 && ` (${activeFilters})`}
         </button>
-        <button type="button" className="btn" onClick={lib.startScoreBrowse}
+        <button type="button" className="btn" onClick={() => lib.startScoreBrowse()}
           disabled={!lib.visible.some((piece) => scoresOf(piece).length > 0)}>Browse scores</button>
         {view !== 'table' && (
           <label className="sort-field">
@@ -39,6 +43,15 @@ export function Toolbar({ lib }: { lib: Library }) {
       </div>
       {filtersOpen && (
         <div className="library-filters" id="library-filters">
+          <label className="sort-field">Setlist
+            <select aria-label="Filter by setlist" value={setlistId ?? ''} disabled={setlists.status !== 'ready'}
+              onChange={(event) => setSetlistId(event.target.value || null)}>
+              <option value="">All setlists</option>
+              {setlistId && (setlists.status !== 'ready' || !setlists.setlists.some((list) => list.id === setlistId)) && <option value={setlistId}>Unavailable setlist</option>}
+              {setlists.status === 'ready' && setlists.setlists.map((list) =>
+                <option key={list.id} value={list.id}>{list.name}{list.archived_at ? ' (archived)' : ''}</option>)}
+            </select>
+          </label>
           <div className="filter-bar" role="group" aria-label="Filter by instrument">
             {([{ value: 'all', label: 'All instruments', icon: '' }, ...INSTRUMENTS] as const).map((i) => (
               <button key={i.value} type="button" className={`filter-pill${instrumentFilter === i.value ? ' active' : ''}`} aria-pressed={instrumentFilter === i.value} onClick={() => setInstrumentFilter(i.value)}>{i.icon && `${i.icon} `}{i.label}</button>
@@ -66,6 +79,7 @@ export function Toolbar({ lib }: { lib: Library }) {
           )}
         </div>
       )}
+      {setlists.status === 'error' && (filtersOpen || setlistId) && <p role="alert">Could not load setlists: {setlists.message} <button type="button" className="link" onClick={retrySetlists}>Retry</button></p>}
     </>
   )
 }

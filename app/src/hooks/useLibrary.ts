@@ -815,8 +815,7 @@ export function useLibrary(defaults: UserSettings = DEFAULT_USER_SETTINGS, userI
   const flat = sortPieces(visible, sort)
   const noMatches = composers.length > 0 && visible.length === 0
 
-  const startScoreBrowse = () => {
-    const ordered = view === 'table' ? tableRows : flat
+  const startScoreBrowse = (ordered = view === 'table' ? tableRows : flat) => {
     const items = ordered.flatMap((piece) => scoresOf(piece).map((score) => ({ piece, score })))
     const first = items[0]
     if (!first) { notify('No scores in the current selection.', 'info'); return }

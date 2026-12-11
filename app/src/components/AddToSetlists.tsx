@@ -14,7 +14,7 @@ export function AddToSetlists({ piece }: { piece: Piece }) {
   const [message, setMessage] = useState('')
   const busyRef = useRef(false)
 
-  const setlists = state.status === 'ready' ? state.setlists : []
+  const setlists = state.status === 'ready' ? state.setlists.filter((list) => !list.archived_at) : []
   const existing = state.status === 'ready'
     ? state.entries.filter((entry) => entry.piece_id === piece.id && setlists.some((list) => list.id === entry.setlist_id)).map((entry) => entry.setlist_id)
     : []

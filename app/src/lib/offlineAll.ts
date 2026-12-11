@@ -58,8 +58,8 @@ async function refreshDataCache(userId: string, signal?: AbortSignal): Promise<s
   }
   for (let offset = 0; ; offset += PAGE_SIZE) {
     check()
-    const rows = await must(db.from('sm_setlists').select('id, name')
-      .is('archived_at', null).order('position').order('created_at').order('id').range(offset, offset + PAGE_SIZE - 1))
+    const rows = await must(db.from('sm_setlists').select('id, name, archived_at')
+      .order('position').order('created_at').order('id').range(offset, offset + PAGE_SIZE - 1))
     if (rows.length < PAGE_SIZE) break
   }
   for (let offset = 0; ; offset += PAGE_SIZE) {
