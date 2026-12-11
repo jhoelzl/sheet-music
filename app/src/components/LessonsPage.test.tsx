@@ -478,4 +478,21 @@ describe('lessons', () => {
     expect((screen.getByLabelText('Notes (Markdown)') as HTMLTextAreaElement).value).toBe('Unsaved')
     expect(mocks.dirty).toHaveBeenLastCalledWith(true)
   })
+
+  it('shows only the recent lessons by default and reveals the rest on demand', async () => {
+    mocks.tables.sm_lessons = Array.from({ length: 15 }, (_, index) => ({
+      id: `l${index + 1}`,
+      lesson_date: `2026-12-${String(30 - index).padStart(2, '0')}`,
+      title: `Lesson ${index + 1}`,
+      notes: '',
+    }))
+    const user = userEvent.setup()
+    render(<LessonsPage lib={lib} onDirtyChange={mocks.dirty} />)
+    await screen.findByLabelText('Notes (Markdown)')
+    // Only the 12 most recent lessons are shown; older ones are hidden behind "Show all".
+    expect(screen.getAllByRole('button', { name: /Lesson \d/ })).toHaveLength(12)
+    await user.click(screen.getByRole('button', { name: 'Show all (15)' }))
+    expect(screen.getAllByRole('button', { name: /Lesson \d/ })).toHaveLength(15)
+    expect(screen.getByRole('button', { name: 'Show recent (12)' })).toBeTruthy()
+  })
 })
