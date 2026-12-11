@@ -28,7 +28,9 @@ vi.mock('./components/LessonsPage', () => ({ LessonsPage: ({ onDirtyChange }: { 
 ) }))
 vi.mock('./components/MaterialsPage', () => ({ MaterialsPage: () => <div>Materials content</div> }))
 vi.mock('./components/Login', () => ({ Login: () => <div>Login content</div> }))
-vi.mock('./components/SharedSetlistPage', () => ({ SharedSetlistPage: ({ token }: { token: string }) => <div>Shared link {token}</div> }))
+vi.mock('./components/SharedSetlistPage', () => ({ SharedSetlistPage: ({ token, onBackToLibrary }: { token: string; onBackToLibrary?: () => void }) => (
+  <div>Shared link {token}{onBackToLibrary && <button type="button" onClick={onBackToLibrary}>Back to library</button>}</div>
+) }))
 vi.mock('./components/Toasts', () => ({ Toasts: () => null }))
 vi.mock('./components/PdfPreview', () => ({ PdfPreview: () => null }))
 vi.mock('./hooks/useLibrary', () => ({ useLibrary: () => ({}) }))
@@ -81,22 +83,37 @@ describe('app navigation', () => {
 
   it('opens shared links without signing in or showing reload', async () => {
     window.history.replaceState(null, '', '/#share=secret')
+    mocks.getPlatform.mockReturnValue('web')
     mocks.getSession.mockResolvedValue({ data: { session: null }, error: null })
     render(<App />)
     expect(await screen.findByText(/Shared link secret/)).toBeTruthy()
+    expect(screen.queryByRole('banner')).toBeNull()
+    expect(screen.queryByRole('heading', { name: 'Sheet Music' })).toBeNull()
     expect(screen.queryByText('Login content')).toBeNull()
     expect(screen.queryByRole('button', { name: 'Reload app' })).toBeNull()
   })
 
-  it('lets signed-in users navigate away from a shared setlist', async () => {
+  it('lets signed-in web users return to their library without the header', async () => {
     window.history.replaceState(null, '', '/#share=secret')
+    mocks.getPlatform.mockReturnValue('web')
+    const user = userEvent.setup()
+    render(<App />)
+    await user.click(await screen.findByRole('button', { name: 'Back to library' }))
+    expect(window.location.hash).toBe('')
+    expect(screen.getByText('Library content')).toBeTruthy()
+    expect(screen.getByRole('heading', { name: 'Sheet Music' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Reload app' })).toBeTruthy()
+  })
+
+  it('keeps iOS bottom navigation while hiding the shared header', async () => {
+    window.history.replaceState(null, '', '/#share=secret')
+    mocks.getPlatform.mockReturnValue('ios')
     const user = userEvent.setup()
     render(<App />)
     const navigation = await screen.findByRole('navigation', { name: 'Pages' })
+    expect(screen.queryByRole('banner')).toBeNull()
     await user.click(within(navigation).getByRole('button', { name: 'Library' }))
-    expect(window.location.hash).toBe('')
     expect(screen.getByText('Library content')).toBeTruthy()
-    expect(screen.getByRole('button', { name: 'Reload app' })).toBeTruthy()
   })
 
   it('shows a shared link even if session initialization fails', async () => {
