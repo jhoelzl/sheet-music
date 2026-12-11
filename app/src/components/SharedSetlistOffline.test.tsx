@@ -11,7 +11,8 @@ vi.mock('../lib/offlineStore', () => ({
   offlinePut: async (_: string, key: string, value: unknown) => { store.set(key, value) },
 }))
 
-const list = { name: 'Gig', archived: false, entries: [{ id: 'a', title: 'Tune', comment: null, score_path: 'u/tune.pdf' }] }
+const list = { name: 'Gig', archived: false, entries: [{ id: 'a', title: 'Tune', comment: null, score_path: 'u/tune.pdf',
+  links: [{ type: 'spotify', url: 'https://open.spotify.com/track/1' }] }] }
 
 describe('shared setlist offline', () => {
   beforeEach(() => { store.clear(); rpc.mockReset(); download.mockReset() })
@@ -30,6 +31,7 @@ describe('shared setlist offline', () => {
     await screen.findByRole('heading', { name: 'Gig' })
     expect(await screen.findByRole('status')).toHaveProperty('textContent', expect.stringContaining('Offline'))
     expect(screen.getByText('Tune')).toBeTruthy()
+    expect(screen.getByRole('link', { name: 'Spotify' }).getAttribute('href')).toBe('https://open.spotify.com/track/1')
   })
 
   it('still reports a revoked link instead of showing a saved copy', async () => {

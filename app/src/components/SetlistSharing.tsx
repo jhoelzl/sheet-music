@@ -42,7 +42,7 @@ export function SetlistSharing({ setlistId }: { setlistId: string }) {
         {url ? 'Show share link' : 'Share setlist'}
       </button>
       {url && <>
-        <p>Anyone with this link can view and edit this setlist, download its selected scores, and see and roll back its history, including earlier comments, names and schedules. Your other library data is not shared.</p>
+        <p>Anyone with this link can view and edit this setlist, open its tunes' links, download its selected scores, and see and roll back its history, including earlier comments, names and schedules. Your other library data is not shared.</p>
         <label>Share link<input aria-label="Share link" readOnly value={url} onFocus={(event) => event.currentTarget.select()} /></label>
         <ShareQr url={url} />
         <button type="button" className="btn" onClick={() => void copy()}>{copied ? 'Copied' : 'Copy link'}</button>{' '}

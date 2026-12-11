@@ -735,6 +735,7 @@ button.tag:hover, button.tag.on { border-color: var(--accent-strong); background
 .shared-setlist-entries > li:not(.dragging) { transition: transform .15s; }
 .shared-setlist-entries > li.dragging { z-index: 2; box-shadow: 0 12px 28px rgba(0, 0, 0, .12); }
 .shared-setlist-entries .setlist-drag-handle { vertical-align: middle; }
+.shared-tune-links { margin: 8px 0; }
 .shared-setlist form { display: flex; align-items: flex-end; gap: 8px; flex-wrap: wrap; }
 .shared-setlist form label { flex: 1 1 200px; }
 .setlist-play-btn { display: inline-flex; align-items: center; gap: 8px; padding: 8px 18px; font-size: 14px; font-weight: 700; }

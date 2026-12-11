@@ -58,6 +58,45 @@ describe('shared setlist', () => {
     expect(within(entries[1]).queryByText('G major')).toBeNull()
   })
 
+  it('shows safe links for the corresponding tune, including multiple links of one type', async () => {
+    rpc.mockImplementation(async (name: string) => name === 'sm_shared_setlist'
+      ? { data: { name: 'Gig', archived: false, entries: [
+        { id: 'a', title: 'Tune', comment: null, is_placeholder: false, score_path: null, links: [
+          { type: 'youtube', url: 'https://youtu.be/abcdefghijk' },
+          { type: 'youtube', url: 'https://youtube.com/watch?v=abcdefghijk' },
+          { type: 'spotify', url: 'https://open.spotify.com/track/1' },
+          { type: 'other', url: 'https://example.com/song' },
+          { type: 'other', url: 'javascript:alert(1)' },
+        ] },
+        { id: 'b', title: 'Break', comment: null, is_placeholder: true, links: [] },
+      ] }, error: null }
+      : { data: null, error: null })
+    render(<SharedSetlistPage token="secret" />)
+    const links = await screen.findByLabelText('Links for Tune')
+    expect(within(links).getByRole('link', { name: 'YouTube 1' }).getAttribute('href')).toBe('https://youtu.be/abcdefghijk')
+    expect(within(links).getByRole('link', { name: 'YouTube 2' })).toBeTruthy()
+    const spotify = within(links).getByRole('link', { name: 'Spotify' })
+    expect(spotify.getAttribute('href')).toBe('https://open.spotify.com/track/1')
+    expect(spotify.getAttribute('rel')).toBe('noopener noreferrer')
+    expect(within(links).getByRole('link', { name: 'example.com' })).toBeTruthy()
+    expect(within(links).getAllByRole('link')).toHaveLength(4)
+    expect(screen.queryByLabelText('Links for Break')).toBeNull()
+  })
+
+  it('shows linked videos in the player for a tune without a score', async () => {
+    rpc.mockImplementation(async (name: string) => name === 'sm_shared_setlist'
+      ? { data: { name: 'Gig', archived: false, entries: [
+        { id: 'a', title: 'Tune', comment: null, is_placeholder: false, score_path: null,
+          links: [{ type: 'youtube', url: 'https://youtu.be/abcdefghijk' }] },
+      ] }, error: null }
+      : { data: null, error: null })
+    const user = userEvent.setup()
+    render(<SharedSetlistPage token="secret" />)
+    await user.click(await screen.findByRole('button', { name: 'Play' }))
+    const player = await screen.findByRole('dialog', { name: 'Live mode: Gig' })
+    expect(within(player).getByText('No score attached. Choose a linked video instead.')).toBeTruthy()
+  })
+
   it('downloads the selected score with its actual file type and omits missing scores', async () => {
     const user = userEvent.setup()
     const data = { slice: () => ({ arrayBuffer: async () => new Uint8Array([0xff, 0xd8, 0xff]).buffer }) }
