@@ -89,6 +89,7 @@ describe('shared setlist', () => {
   })
 
   it('shows safe links for the corresponding tune, including multiple links of one type', async () => {
+    const user = userEvent.setup()
     rpc.mockImplementation(async (name: string) => name === 'sm_shared_setlist'
       ? { data: { name: 'Gig', archived: false, entries: [
         { id: 'a', title: 'Tune', comment: null, is_placeholder: false, score_path: null, links: [
@@ -102,6 +103,10 @@ describe('shared setlist', () => {
       ] }, error: null }
       : { data: null, error: null })
     render(<SharedSetlistPage token="secret" />)
+    const toggle = await screen.findByText('4 links')
+    expect(toggle.getAttribute('aria-expanded')).toBe('false')
+    expect(screen.queryByRole('link', { name: 'YouTube 1' })).toBeNull()
+    await user.click(toggle)
     const links = await screen.findByLabelText('Links for Tune')
     expect(within(links).getByRole('link', { name: 'YouTube 1' }).getAttribute('href')).toBe('https://youtu.be/abcdefghijk')
     expect(within(links).getByRole('link', { name: 'YouTube 2' })).toBeTruthy()
@@ -112,19 +117,25 @@ describe('shared setlist', () => {
     expect(within(links).getAllByRole('link')).toHaveLength(4)
     expect(within(links).getAllByRole('link').map((link) => link.textContent)).toEqual(['YouTube 1', 'YouTube 2', 'Spotify', 'example.com'])
     expect(screen.queryByLabelText('Links for Break')).toBeNull()
+    await user.click(toggle)
+    expect(toggle.getAttribute('aria-expanded')).toBe('false')
+    expect(screen.queryByRole('link', { name: 'YouTube 1' })).toBeNull()
   })
 
   it('displays saved link titles on the shared setlist', async () => {
+    const user = userEvent.setup()
     rpc.mockResolvedValue({ data: { name: 'Gig', archived: false, entries: [{
       id: 'a', title: 'Tune', comment: null,
       links: [{ type: 'spotify', url: 'https://open.spotify.com/track/1', title: 'My favourite recording' }],
     }] }, error: null })
     render(<SharedSetlistPage token="secret" />)
+    await user.click(await screen.findByText('1 link'))
     expect((await screen.findByRole('link', { name: 'My favourite recording' })).getAttribute('href'))
       .toBe('https://open.spotify.com/track/1')
   })
 
   it('groups backing tracks separately and respects the owner category', async () => {
+    const user = userEvent.setup()
     rpc.mockResolvedValue({ data: { name: 'Gig', archived: false, entries: [{
       id: 'a', title: 'Tune', comment: null, links: [
         { type: 'youtube', url: 'https://youtu.be/a', title: 'Backing Track 180 bpm, C, Gypsy' },
@@ -133,6 +144,7 @@ describe('shared setlist', () => {
       ],
     }] }, error: null })
     render(<SharedSetlistPage token="secret" />)
+    await user.click(await screen.findByText('3 links'))
     const listen = await screen.findByRole('group', { name: 'Listen for Tune' })
     expect(within(listen).getByRole('link', { name: 'Backing Track 140 bpm' })).toBeTruthy()
     const backing = screen.getByRole('group', { name: 'Backing tracks for Tune' })
@@ -141,16 +153,19 @@ describe('shared setlist', () => {
   })
 
   it('moves a link to backing tracks when its title is discovered', async () => {
+    const user = userEvent.setup()
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: true, json: async () => ({ title: 'Backing Track 120 bpm' }) }))
     rpc.mockResolvedValue({ data: { name: 'Gig', archived: false, entries: [{
       id: 'a', title: 'Tune', comment: null, links: [{ type: 'youtube', url: 'https://youtu.be/new-backing' }],
     }] }, error: null })
     render(<SharedSetlistPage token="title-discovery" />)
+    await user.click(await screen.findByText('1 link'))
     const backing = await screen.findByRole('group', { name: 'Backing tracks for Tune' })
     expect(within(backing).getByRole('link', { name: 'Backing Track 120 bpm' }).textContent).toBe('120 bpm')
   })
 
   it('reorders backing tracks after a missing title is discovered', async () => {
+    const user = userEvent.setup()
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: true, json: async () => ({ title: 'Backing Track 150 bpm' }) }))
     rpc.mockResolvedValue({ data: { name: 'Gig', archived: false, entries: [{
       id: 'a', title: 'Tune', comment: null, links: [
@@ -159,20 +174,44 @@ describe('shared setlist', () => {
       ],
     }] }, error: null })
     render(<SharedSetlistPage token="sort-discovery" />)
+    await user.click(await screen.findByText('2 links'))
     await screen.findByRole('link', { name: 'Backing Track 150 bpm' })
     const backing = screen.getByRole('group', { name: 'Backing tracks for Tune' })
     expect(within(backing).getAllByRole('link').map((link) => link.textContent)).toEqual(['150 bpm', '190 bpm'])
   })
 
   it('keeps a manually corrected link in Listen when a backing title is discovered', async () => {
+    const user = userEvent.setup()
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: true, json: async () => ({ title: 'Backing Track 120 bpm' }) }))
     rpc.mockResolvedValue({ data: { name: 'Gig', archived: false, entries: [{
       id: 'a', title: 'Tune', comment: null, links: [{ type: 'youtube', url: 'https://youtu.be/manual-recording', kind: 'recording' }],
     }] }, error: null })
     render(<SharedSetlistPage token="manual-discovery" />)
+    await user.click(await screen.findByText('1 link'))
     const link = await screen.findByRole('link', { name: 'Backing Track 120 bpm' })
     expect(within(screen.getByRole('group', { name: 'Listen for Tune' })).getByRole('link', { name: 'Backing Track 120 bpm' })).toBe(link)
     expect(screen.queryByRole('group', { name: 'Backing tracks for Tune' })).toBeNull()
+  })
+
+  it('keeps each tune’s links independent and hides the control for invalid links', async () => {
+    const user = userEvent.setup()
+    rpc.mockResolvedValue({ data: { name: 'Gig', archived: false, entries: [
+      { id: 'a', title: 'First', comment: null, links: [{ type: 'youtube', url: 'https://youtu.be/first', title: 'First recording' }] },
+      { id: 'b', title: 'Second', comment: null, links: [{ type: 'youtube', url: 'https://youtu.be/second', title: 'Second recording' }] },
+      { id: 'c', title: 'Invalid', comment: null, links: [{ type: 'other', url: 'javascript:alert(1)' }] },
+    ] }, error: null })
+    render(<SharedSetlistPage token="independent-links" />)
+    const first = await screen.findByLabelText('1 link for First')
+    const second = screen.getByLabelText('1 link for Second')
+    expect(screen.queryByLabelText('1 link for Invalid')).toBeNull()
+    first.focus()
+    await user.keyboard('{Enter}')
+    expect(await screen.findByRole('link', { name: 'First recording' })).toBeTruthy()
+    expect(second.getAttribute('aria-expanded')).toBe('false')
+    expect(screen.queryByRole('link', { name: 'Second recording' })).toBeNull()
+    await user.click(second)
+    expect(await screen.findByRole('link', { name: 'Second recording' })).toBeTruthy()
+    expect(first.getAttribute('aria-expanded')).toBe('true')
   })
 
   it('shows linked videos in the player for a tune without a score', async () => {

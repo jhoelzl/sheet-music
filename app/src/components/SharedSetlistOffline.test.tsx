@@ -1,4 +1,5 @@
 import { cleanup, render, screen } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { SharedSetlistPage } from './SharedSetlistPage'
 
@@ -19,9 +20,11 @@ describe('shared setlist offline', () => {
   afterEach(() => { cleanup(); vi.unstubAllGlobals() })
 
   it('caches automatically discovered titles for offline shared views', async () => {
+    const user = userEvent.setup()
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: true, json: async () => ({ title: 'Backing Track 120 bpm' }) }))
     rpc.mockResolvedValueOnce({ data: list, error: null })
     const first = render(<SharedSetlistPage token="t" />)
+    await user.click(await screen.findByText('1 link'))
     expect(await screen.findByRole('group', { name: 'Backing tracks for Tune' })).toBeTruthy()
     expect(screen.getByRole('link', { name: 'Backing Track 120 bpm' })).toBeTruthy()
     await vi.waitFor(() => expect(store.get('shared-link-title:t:https://open.spotify.com/track/1')).toBe('Backing Track 120 bpm'))
@@ -29,11 +32,13 @@ describe('shared setlist offline', () => {
     vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new Error('offline')))
     rpc.mockResolvedValueOnce({ data: null, error: { message: 'Failed to fetch' } })
     render(<SharedSetlistPage token="t" />)
+    await user.click(await screen.findByText('1 link'))
     expect(await screen.findByRole('group', { name: 'Backing tracks for Tune' })).toBeTruthy()
     expect(screen.getByRole('link', { name: 'Backing Track 120 bpm' })).toBeTruthy()
   })
 
   it('saves the list and scores, then shows the saved copy when the connection fails', async () => {
+    const user = userEvent.setup()
     rpc.mockResolvedValueOnce({ data: list, error: null })
     download.mockResolvedValue({ data: new Blob(['pdf']), error: null })
     const first = render(<SharedSetlistPage token="t" />)
@@ -47,6 +52,7 @@ describe('shared setlist offline', () => {
     expect(await screen.findByRole('status')).toHaveProperty('textContent', expect.stringContaining('Offline'))
     expect(screen.getByText('Tune')).toBeTruthy()
     expect(screen.getByText('Composer')).toBeTruthy()
+    await user.click(screen.getByText('1 link'))
     expect(screen.getByRole('link', { name: 'Spotify' }).getAttribute('href')).toBe('https://open.spotify.com/track/1')
   })
 
