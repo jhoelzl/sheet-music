@@ -10,6 +10,16 @@ Do not uninstall the existing app or overwrite uncommitted work. Respect device
 and signing prompts. If a device is unavailable or deployment fails, report
 which device still needs updating; do not claim that it was updated.
 
+## Local development environment
+
+`app/.env` may contain 1Password `op://` references for `VITE_SUPABASE_URL` and
+`VITE_SUPABASE_ANON_KEY`. Vite does not resolve `op://` references, so a plain
+`npm run dev` renders a blank page (`Invalid supabaseUrl: Must be a valid HTTP or
+HTTPS URL.`). Run local development and builds through the 1Password CLI:
+`op run --env-file=.env -- npm run dev` (and the same wrapper for `build`,
+`preview` and `ios:sync`). If `op` is unavailable, use real values in
+`app/.env.local`. See `app/README.md`.
+
 ## Database migrations
 
 Before applying a migration to a shared or remote database, identify the target
