@@ -2,6 +2,37 @@
 
 This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
 
+## Local development
+
+Install dependencies with Node.js 22 or later, then set `VITE_SUPABASE_URL` and
+`VITE_SUPABASE_ANON_KEY` in `app/.env` (see `.env.example`). From `app/`:
+
+```sh
+npm install
+npm run dev
+```
+
+### 1Password `op://` references
+
+If `.env` holds 1Password secret references such as
+`VITE_SUPABASE_URL=op://sheet-music/Supabase/url`, a plain `npm run dev` shows a
+**blank page**. Vite does not resolve `op://` references — it injects the literal
+string, `createClient` rejects it with
+`Invalid supabaseUrl: Must be a valid HTTP or HTTPS URL.`, and the app never
+mounts (the browser console shows that error and `#root` stays empty).
+
+Resolve the references at run time with the 1Password CLI instead:
+
+```sh
+op run --env-file=.env -- npm run dev
+```
+
+`op run` sets the resolved values as environment variables, which Vite prefers
+over the values in `.env`. Use the same wrapper for the other commands, for
+example `op run --env-file=.env -- npm run build`. Running
+`op inject -i .env -o .env.local` once also works, but writes the secrets to
+`.env.local` in plain text.
+
 ## iOS
 
 Install dependencies with Node.js 22 or later, then set `VITE_SUPABASE_URL` and
