@@ -18,6 +18,7 @@ import { downloadSetlistMarkdown, downloadSetlistPdf, downloadSetlistScores } fr
 import type { SetlistExport } from '../lib/setlistExport'
 import { SetlistComment } from './SetlistComment'
 import { SetlistSharing } from './SetlistSharing'
+import { SharedSetlistHistory } from './SharedSetlistHistory'
 import { SetlistPlayer } from './SetlistPlayer'
 import type { PlayerEntry } from './SetlistPlayer'
 import { SetlistTuneDetails } from './SetlistTuneDetails'
@@ -43,6 +44,7 @@ export function SetlistsPage({ lib }: { lib: LibraryData }) {
   const [creating, setCreating] = useState(false)
   const [schedule, setSchedule] = useState<{ date: string; time: string } | null>(null)
   const [showActivity, setShowActivity] = useState(false)
+  const [showHistory, setShowHistory] = useState(false)
   const [setlistMenuOpen, setSetlistMenuOpen] = useState(false)
   const [rename, setRename] = useState<string | null>(null)
   const [placeholder, setPlaceholder] = useState('')
@@ -146,6 +148,7 @@ export function SetlistsPage({ lib }: { lib: LibraryData }) {
     setSchedule(null)
     setPlaceholder('')
     setOpenDetails(null)
+    setShowHistory(false)
     if (setlist.id === selectedId) return
     setLoadedId(null)
     setMembersLoading(true)
@@ -453,6 +456,22 @@ export function SetlistsPage({ lib }: { lib: LibraryData }) {
   }
 
   const selected = setlists.find((setlist) => setlist.id === selectedId)
+
+  const refreshAfterRestore = async () => {
+    if (!selectedId) return
+    const [lists, entries] = await Promise.all([
+      supabase.from('sm_setlists').select('id, name, position, archived_at, event_date, event_time').order('position').order('created_at'),
+      supabase.from('sm_setlist_pieces').select('id, piece_id, position, placeholder, comment, score_id')
+        .eq('setlist_id', selectedId).order('position').order('id'),
+    ])
+    if (lists.error || entries.error) {
+      setError(lists.error?.message ?? entries.error?.message ?? 'Could not refresh the setlist.')
+      return
+    }
+    setSetlists((lists.data ?? []) as Setlist[])
+    setMembersBySetlist((current) => ({ ...current, [selectedId]: (entries.data ?? []) as SetlistEntry[] }))
+    setOpenDetails(null)
+  }
   const activeSetlists = setlists.filter((setlist) => !setlist.archived_at)
   const archivedSetlists = setlists.filter((setlist) => setlist.archived_at)
   const isArchived = Boolean(selected?.archived_at)
@@ -699,6 +718,8 @@ export function SetlistsPage({ lib }: { lib: LibraryData }) {
                 <div className="setlist-heading-actions">
                   <button type="button" className="btn primary setlist-play-btn" disabled={!entriesReady || !orderedRows.length} onClick={() => setPlaying(true)}>{PlayIcon} Play</button>
                   <SetlistSharing key={selected.id} setlistId={selected.id} />
+                  <button type="button" className="link" aria-expanded={showHistory}
+                    onClick={() => setShowHistory((current) => !current)}>{showHistory ? 'Hide history' : 'History'}</button>
                   <button type="button" className="link" disabled={!entriesReady || exporting} onClick={() => void exportSetlist('pdf')}>Export PDF</button>
                   <button type="button" className="link" disabled={!entriesReady || exporting} onClick={() => void exportSetlist('markdown')}>Export Markdown</button>
                   <button type="button" className="link" disabled={!entriesReady || exporting} onClick={() => void exportScores()}>Export scores (ZIP)</button>
@@ -712,6 +733,11 @@ export function SetlistsPage({ lib }: { lib: LibraryData }) {
                     : <button type="button" className="link" disabled={busy} onClick={() => setArchived(selected, true)}>Archive</button>}
                   <DeleteButton label="Delete setlist" disabled={busy} onClick={() => removeSetlist(selected)} />
                 </div>
+                {showHistory && <section aria-label="Setlist history">
+                  <h4>History</h4>
+                  <SharedSetlistHistory key={selected.id} setlistId={selected.id} disabled={busy || isOffline()}
+                    onRestored={refreshAfterRestore} />
+                </section>}
               </div>
               {offlinePin && !offlineProgress && (
                 <p className="setlist-offline-note" role="status">
