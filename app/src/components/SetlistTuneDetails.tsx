@@ -2,9 +2,10 @@ import type { Piece } from '../supabase'
 import { practicedText } from '../lib/dates'
 import { INSTRUMENTS } from '../lib/instruments'
 import { keysOf, scoresOf } from '../hooks/useLibrary'
-import { LINK_TYPES, linkLabel, safeUrl, sortPieceLinks } from '../lib/links'
+import { backingTrackLabel, isBackingTrack, LINK_TYPES, linkLabel, safeUrl } from '../lib/links'
 import { STATUSES, statusOf } from '../lib/status'
 import { PdfIcon } from './icons'
+import { LinkGroups } from './LinkGroups'
 
 /** Read-only summary of a tune inside a setlist, with a shortcut to its score. */
 export function SetlistTuneDetails({ piece, composerNamesOf, onOpenPdf }: {
@@ -16,10 +17,6 @@ export function SetlistTuneDetails({ piece, composerNamesOf, onOpenPdf }: {
   const instruments = INSTRUMENTS.filter((item) => piece.instruments.includes(item.value)).map((item) => item.label)
   const keys = keysOf(piece)
   const scores = scoresOf(piece)
-  const links = sortPieceLinks(piece.links ?? []).flatMap((link) => {
-    const href = safeUrl(link.url)
-    return href ? [{ href, label: linkLabel(link, piece.links ?? []), type: link.type }] : []
-  })
   return (
     <div className="setlist-details">
       <dl className="setlist-facts">
@@ -36,15 +33,16 @@ export function SetlistTuneDetails({ piece, composerNamesOf, onOpenPdf }: {
         <p className="setlist-detail-tags">{(piece.tags ?? []).map((tag) => <span className="tag" key={tag}>{tag}</span>)}</p>
       )}
       {piece.notes && <p className="setlist-detail-notes">{piece.notes}</p>}
-      {links.length > 0 && (
-        <p className="links">
-          {links.map((link) => (
-            <span className={`link-chip ${link.type}`} key={link.href}>
-              <a href={link.href} target="_blank" rel="noopener noreferrer" title={link.href}>{LINK_TYPES[link.type].glyph}<span>{link.label}</span></a>
-            </span>
-          ))}
-        </p>
-      )}
+      <LinkGroups title={piece.title} links={piece.links ?? []} renderLink={(link, links) => {
+        const href = safeUrl(link.url)
+        if (!href) return null
+        const label = linkLabel(link, links)
+        return <span className={`link-chip ${link.type}`}>
+          <a href={href} target="_blank" rel="noopener noreferrer" title={label} aria-label={label}>
+            {LINK_TYPES[link.type].glyph}<span>{isBackingTrack(link) ? backingTrackLabel(link, links) : label}</span>
+          </a>
+        </span>
+      }} />
       <div className="setlist-detail-actions">
         <button type="button" className="btn" disabled={!piece.pdf_path} title={piece.pdf_path ? 'Open the score' : 'No PDF attached to this tune'}
           onClick={() => onOpenPdf(piece)}>{PdfIcon} Open score</button>

@@ -1,8 +1,27 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { detectLinkType, fetchLinkTitle, linkLabel, safeUrl, sortPieceLinks } from './links'
+import { backingTrackLabel, detectLinkType, fetchLinkTitle, groupPieceLinks, isBackingTrack, linkLabel, safeUrl, sortPieceLinks } from './links'
 import type { PieceLink } from '../supabase'
 
 afterEach(() => vi.unstubAllGlobals())
+
+describe('backing track links', () => {
+  it('detects titles without changing existing order and honors owner overrides', () => {
+    const links: PieceLink[] = [
+      { type: 'spotify', url: 'https://spotify.com/one', title: 'Backing Track 120 BPM' },
+      { type: 'youtube', url: 'https://youtu.be/one', title: 'backing track 180 bpm, C, Gypsy' },
+      { type: 'youtube', url: 'https://youtu.be/two', title: 'Solo', kind: 'backing' },
+      { type: 'youtube', url: 'https://youtu.be/three', title: 'Backing Track', kind: 'recording' },
+    ]
+    expect(groupPieceLinks(links)).toEqual({ listen: [links[3]], backing: [links[1], links[2], links[0]] })
+    expect(isBackingTrack({ type: 'youtube', url: 'https://youtu.be/four' })).toBe(false)
+    expect(backingTrackLabel(links[1], links)).toBe('180 bpm · C · Gypsy')
+    expect(backingTrackLabel(links[2], links)).toBe('Solo')
+    expect(backingTrackLabel(links[0], links)).toBe('120 BPM')
+    expect(backingTrackLabel(links[3], links)).toBe('Backing Track')
+    const untimed: PieceLink = { type: 'youtube', url: 'https://youtu.be/five', title: 'Backing Track in C, Gypsy' }
+    expect(backingTrackLabel(untimed, [untimed])).toBe('Backing Track in C, Gypsy')
+  })
+})
 
 describe('link titles', () => {
   it('fetches a title from the provider and prefers a saved title for display', async () => {
