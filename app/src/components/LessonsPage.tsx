@@ -18,6 +18,9 @@ type LessonPiece = { lesson_id: string; piece_id: string }
 type LessonMaterial = { lesson_id: string; material_id: string }
 type LibraryData = Pick<Library, 'pieces' | 'hiddenIds' | 'composerNamesOf' | 'openPdf' | 'openMaterialPdf'>
 
+/** Show only the most recent lessons by default; older ones are behind "Show all". */
+const RECENT_LESSON_COUNT = 12
+
 export function LessonsPage({ lib, onDirtyChange }: { lib: LibraryData; onDirtyChange: (dirty: boolean) => void }) {
   const [lessons, setLessons] = useState<Lesson[]>([])
   const [groups, setGroups] = useState<LessonGroup[]>([])
@@ -39,6 +42,7 @@ export function LessonsPage({ lib, onDirtyChange }: { lib: LibraryData; onDirtyC
   const [newTitle, setNewTitle] = useState('')
   const [loading, setLoading] = useState(true)
   const [showActivity, setShowActivity] = useState(false)
+  const [showAllLessons, setShowAllLessons] = useState(false)
   const [loadFailed, setLoadFailed] = useState(false)
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
@@ -288,6 +292,10 @@ export function LessonsPage({ lib, onDirtyChange }: { lib: LibraryData; onDirtyC
   const openPiece = selectedPieceIds.includes(openPieceId ?? '') ? lib.pieces.find((piece) => piece.id === openPieceId) : undefined
   const visibleLessons = lessons.filter((lesson) => groupFilter === 'all' || (groupFilter === 'unassigned' ? !lesson.group_id : lesson.group_id === groupFilter))
   const sortedLessons = [...visibleLessons].sort((a, b) => b.lesson_date.localeCompare(a.lesson_date) || a.title.localeCompare(b.title))
+  const recentLessonIds = new Set(sortedLessons.slice(0, RECENT_LESSON_COUNT).map((lesson) => lesson.id))
+  const hasMoreLessons = sortedLessons.length > RECENT_LESSON_COUNT
+  // Keep the selected lesson visible even when it is older than the recent window.
+  const displayedLessons = showAllLessons ? sortedLessons : sortedLessons.filter((lesson) => recentLessonIds.has(lesson.id) || lesson.id === selectedId)
   const today = todayISO()
   const pastLessons = visibleLessons.filter((lesson) => lesson.lesson_date <= today)
   const todayCount = pastLessons.filter((lesson) => lesson.lesson_date === today).length
@@ -340,10 +348,15 @@ export function LessonsPage({ lib, onDirtyChange }: { lib: LibraryData; onDirtyC
           </form>
           <div className="lessons-layout">
             <section aria-label="Your lessons" className="lessons-list">
-              <h3>Your lessons</h3>
+              <div className="lessons-list-head">
+                <h3>Your lessons</h3>
+                {hasMoreLessons && <button type="button" className="link" aria-expanded={showAllLessons} onClick={() => setShowAllLessons((current) => !current)}>
+                  {showAllLessons ? `Show recent (${RECENT_LESSON_COUNT})` : `Show all (${sortedLessons.length})`}
+                </button>}
+              </div>
               {!visibleLessons.length && <p className="muted">{lessons.length ? 'No lessons in this group.' : 'No lessons yet.'}</p>}
               {[...groups.map((group) => ({ id: group.id, name: `${group.teacher_name} · ${group.instrument}` })), { id: null, name: 'Unassigned' }].map((group) => {
-                const items = sortedLessons.filter((lesson) => lesson.group_id === group.id)
+                const items = displayedLessons.filter((lesson) => lesson.group_id === group.id)
                 return items.length > 0 && <div key={group.id ?? 'unassigned'} className="lesson-list-group">
                   <h4>{group.name}</h4>
                   {items.map((lesson) => <button key={lesson.id} type="button" className={`lesson-choice${selectedId === lesson.id ? ' on' : ''}`}

@@ -631,6 +631,8 @@ button.tag:hover, button.tag.on { border-color: var(--accent-strong); background
 .lesson-create { flex-wrap: wrap; }
 .lessons-layout { display: grid; gap: 20px; }
 .lessons-list, .lesson-detail, .teaching-materials { padding: 18px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow-sm); }
+.lessons-list-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
+.lessons-list-head h3 { margin-bottom: 0; }
 .lessons-list h3, .lesson-section h3, .lesson-preview h3, .teaching-materials h3 { margin-bottom: 12px; font-size: 15px; font-weight: 700; letter-spacing: -.01em; }
 .lesson-list-group { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
 .lesson-list-group:last-child { margin-bottom: 0; }
