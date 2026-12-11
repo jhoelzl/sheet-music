@@ -55,9 +55,8 @@ async function tuneSearch() {
   return search
 }
 
-async function openSetlistMenu(user: ReturnType<typeof userEvent.setup>) {
-  await user.click(screen.getByRole('button', { name: 'Setlists menu' }))
-}
+/** The setlist switcher is always visible now, so this is a no-op kept for callers. */
+function openSetlistMenu(_user: ReturnType<typeof userEvent.setup>) {}
 
 /** Add a tune through the picker: focus the search box, then choose a result. */
 async function addTune(user: ReturnType<typeof userEvent.setup>, title: string, setlistName: string) {
@@ -161,7 +160,7 @@ describe('setlists page', () => {
 
   afterEach(() => { cleanup(); vi.clearAllMocks(); vi.unstubAllGlobals(); localStorage.clear() })
 
-  it('starts with the setlist menu collapsed and retains its state when toggled', async () => {
+  it('shows every setlist in the switcher and toggles the create form', async () => {
     mocks.setlists = [
       { id: 's1', name: 'First setlist with a long name', position: 0, archived_at: null },
       { id: 's2', name: 'Second setlist with a long name', position: 1, archived_at: null },
@@ -169,21 +168,19 @@ describe('setlists page', () => {
     const user = userEvent.setup()
     render(<SetlistsPage lib={lib} />)
     await screen.findByRole('heading', { name: 'First setlist with a long name' })
-    const menu = screen.getByRole('button', { name: 'Setlists menu' })
-    expect(menu.getAttribute('aria-expanded')).toBe('false')
-    expect(screen.queryByRole('button', { name: 'Second setlist with a long name' })).toBeNull()
-    expect(screen.queryByRole('button', { name: 'New setlist' })).toBeNull()
-    await openSetlistMenu(user)
-    expect(menu.getAttribute('aria-expanded')).toBe('true')
+    // The switcher is always visible, so both setlists are reachable without opening a menu.
+    expect(screen.getByRole('button', { name: 'Second setlist with a long name' })).toBeTruthy()
+    const newSetlist = screen.getByRole('button', { name: 'New setlist' })
+    expect(newSetlist.getAttribute('aria-expanded')).toBe('false')
     await user.click(screen.getByRole('button', { name: 'Second setlist with a long name' }))
     await screen.findByRole('heading', { name: 'Second setlist with a long name' })
-    await user.click(screen.getByRole('button', { name: 'New setlist' }))
+    await user.click(newSetlist)
+    expect(newSetlist.getAttribute('aria-expanded')).toBe('true')
     await user.type(screen.getByRole('textbox', { name: 'Setlist name' }), 'Draft')
-    await user.click(menu)
-    expect(menu.getAttribute('aria-expanded')).toBe('false')
+    await user.click(screen.getByRole('button', { name: 'Close' }))
     expect(screen.queryByRole('textbox', { name: 'Setlist name' })).toBeNull()
     expect(screen.getByRole('heading', { name: 'Second setlist with a long name' })).toBeTruthy()
-    await user.click(menu)
+    await user.click(screen.getByRole('button', { name: 'New setlist' }))
     expect((screen.getByRole('textbox', { name: 'Setlist name' }) as HTMLInputElement).value).toBe('Draft')
   })
 
@@ -203,7 +200,7 @@ describe('setlists page', () => {
     const user = userEvent.setup()
     render(<SetlistsPage lib={lib} />)
     await screen.findByRole('heading', { name: 'Gig' })
-    await user.click(screen.getByRole('button', { name: 'History' }))
+    await user.click(screen.getByRole('tab', { name: 'History' }))
     expect(await screen.findByText('Tune added')).toBeTruthy()
     expect(mocks.rpc).toHaveBeenCalledWith('sm_setlist_history_for_owner', { list_id: 's1' })
     await user.click(screen.getByRole('button', { name: 'Roll back to before this' }))
@@ -524,9 +521,11 @@ describe('setlists page', () => {
     const pdf = vi.spyOn(setlistExport, 'downloadSetlistPdf').mockResolvedValue()
     const user = userEvent.setup()
     render(<SetlistsPage lib={lib} />)
-    await waitFor(() => expect((screen.getByRole('button', { name: 'Export Markdown' }) as HTMLButtonElement).disabled).toBe(false))
-    await user.click(screen.getByRole('button', { name: 'Export Markdown' }))
-    await user.click(screen.getByRole('button', { name: 'Export PDF' }))
+    await screen.findByRole('heading', { name: 'Gig' })
+    await user.click(screen.getByRole('tab', { name: 'Export' }))
+    await waitFor(() => expect((screen.getByRole('button', { name: /Export Markdown/ }) as HTMLButtonElement).disabled).toBe(false))
+    await user.click(screen.getByRole('button', { name: /Export Markdown/ }))
+    await user.click(screen.getByRole('button', { name: /Export PDF/ }))
     const expected = {
       name: 'Gig', date: '2026-12-10', time: '19:30',
       entries: [
@@ -565,9 +564,11 @@ describe('setlists page', () => {
     const pdf = vi.spyOn(setlistExport, 'downloadSetlistPdf').mockResolvedValue()
     const user = userEvent.setup()
     render(<SetlistsPage lib={{ ...lib, pieces: [multiScore, { ...waltz, scores: [], musical_key: 'D major' }] }} />)
-    await waitFor(() => expect((screen.getByRole('button', { name: 'Export Markdown' }) as HTMLButtonElement).disabled).toBe(false))
-    await user.click(screen.getByRole('button', { name: 'Export Markdown' }))
-    await user.click(screen.getByRole('button', { name: 'Export PDF' }))
+    await screen.findByRole('heading', { name: 'Gig' })
+    await user.click(screen.getByRole('tab', { name: 'Export' }))
+    await waitFor(() => expect((screen.getByRole('button', { name: /Export Markdown/ }) as HTMLButtonElement).disabled).toBe(false))
+    await user.click(screen.getByRole('button', { name: /Export Markdown/ }))
+    await user.click(screen.getByRole('button', { name: /Export PDF/ }))
     const entries = markdown.mock.calls[0][0].entries
     expect(entries.map((entry) => entry.details)).toEqual([
       'BWV 846 · Bobby Timmons · Key: C major',
@@ -589,16 +590,18 @@ describe('setlists page', () => {
     const user = userEvent.setup()
     const rendered = render(<SetlistsPage lib={lib} />)
     await tuneSearch()
-    await user.click(screen.getByRole('button', { name: 'Export PDF' }))
+    await user.click(screen.getByRole('tab', { name: 'Export' }))
+    await user.click(screen.getByRole('button', { name: /Export PDF/ }))
     expect((await screen.findByRole('alert')).textContent).toContain('PDF failed')
     const markdown = vi.spyOn(setlistExport, 'downloadSetlistMarkdown').mockRejectedValue(new Error('Share failed'))
-    await user.click(screen.getByRole('button', { name: 'Export Markdown' }))
+    await user.click(screen.getByRole('button', { name: /Export Markdown/ }))
     expect((await screen.findByRole('alert')).textContent).toContain('Share failed')
     rendered.unmount()
     mocks.members = [{ id: 'e2', setlist_id: 's1', piece_id: 'missing', position: 0, placeholder: null, comment: null }]
     render(<SetlistsPage lib={lib} />)
     await tuneSearch()
-    await user.click(screen.getByRole('button', { name: 'Export PDF' }))
+    await user.click(screen.getByRole('tab', { name: 'Export' }))
+    await user.click(screen.getByRole('button', { name: /Export PDF/ }))
     expect(screen.getByRole('alert').textContent).toContain('Some setlist tunes are unavailable')
     expect(pdf).toHaveBeenCalledTimes(1)
     pdf.mockRestore()
@@ -612,13 +615,15 @@ describe('setlists page', () => {
     const user = userEvent.setup()
     render(<SetlistsPage lib={lib} />)
     await screen.findByRole('heading', { name: 'Old gig' })
-    await waitFor(() => expect((screen.getByRole('button', { name: 'Export Markdown' }) as HTMLButtonElement).disabled).toBe(false))
-    await user.click(screen.getByRole('button', { name: 'Export Markdown' }))
+    // Archived setlists are read-only.
+    expect(screen.queryByRole('button', { name: 'Edit comment for Moanin’' })).toBeNull()
+    await user.click(screen.getByRole('tab', { name: 'Export' }))
+    await waitFor(() => expect((screen.getByRole('button', { name: /Export Markdown/ }) as HTMLButtonElement).disabled).toBe(false))
+    await user.click(screen.getByRole('button', { name: /Export Markdown/ }))
     expect(markdown).toHaveBeenCalledWith(expect.objectContaining({
       name: 'Old gig',
       entries: [expect.objectContaining({ title: 'Moanin’', comment: 'Solo' })],
     }))
-    expect(screen.queryByRole('button', { name: 'Edit comment for Moanin’' })).toBeNull()
     markdown.mockRestore()
   })
 
