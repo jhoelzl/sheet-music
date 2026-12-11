@@ -21,6 +21,7 @@ const mocks = vi.hoisted(() => ({
   update: vi.fn(),
   insert: vi.fn(),
   delete: vi.fn(),
+  rpc: vi.fn(),
   pieces: [] as Record<string, unknown>[],
   scores: [] as Record<string, unknown>[],
   composerLinks: [] as { piece_id: string; composer_id: string; position: number }[],
@@ -39,6 +40,7 @@ vi.mock('../lib/documentScanner', () => ({ hasDocumentScanner: mocks.scannerAvai
 vi.mock('../supabase', () => ({
   supabase: {
     from: mocks.from,
+    rpc: mocks.rpc,
     auth: { getUser: () => Promise.resolve({ data: { user: { id: 'u1' } } }) },
     storage: { from: () => ({ createSignedUrl: mocks.signedUrl, upload: mocks.upload, remove: mocks.remove, download: mocks.download }) },
   },
@@ -103,6 +105,8 @@ describe('focused library', () => {
     mocks.scannerAvailable.mockReturnValue(false)
     mocks.holdScoreSave = false
     mocks.failDelete = false
+    mocks.rpc.mockReset()
+    mocks.rpc.mockResolvedValue({ data: true, error: null })
     vi.stubGlobal('confirm', vi.fn(() => true))
     localStorage.clear()
     mocks.pieces = [{ id: 'p1', composer_id: 'c1', title: 'Romance', catalogue_number: 'Op. 28 No. 1', subtitle: 'Étude', tags: ['calm'], play_progress: 50, links: [] }]
@@ -223,6 +227,23 @@ describe('focused library', () => {
   })
 
   afterEach(() => { cleanup(); vi.useRealTimers(); vi.clearAllMocks(); vi.unstubAllGlobals(); localStorage.clear() })
+
+  it('looks up missing titles and lets the owner override them', async () => {
+    mocks.pieces[0].links = [{ type: 'youtube', url: 'https://youtu.be/first' }]
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: true, json: async () => ({ title: 'Live performance' }) }))
+    const prompt = vi.fn(() => 'My favourite version')
+    vi.stubGlobal('prompt', prompt)
+    const user = userEvent.setup()
+    render(<TestLibrary />)
+    await user.click(await screen.findByText('Romance', { selector: 'summary strong' }))
+    await waitFor(() => expect(mocks.rpc).toHaveBeenCalledWith('sm_set_piece_link_title', {
+      piece_id: 'p1', link_url: 'https://youtu.be/first', link_title: 'Live performance', only_if_missing: true,
+    }))
+    await user.click(screen.getByRole('button', { name: 'Edit YouTube link title for Romance' }))
+    expect(mocks.rpc).toHaveBeenCalledWith('sm_set_piece_link_title', {
+      piece_id: 'p1', link_url: 'https://youtu.be/first', link_title: 'My favourite version', only_if_missing: false,
+    })
+  })
 
   it('groups tune links by provider while retaining their numbering and delete targets', async () => {
     mocks.pieces[0].links = [
@@ -368,6 +389,7 @@ describe('focused library', () => {
   })
 
   it('records when a new video link is added', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: true, json: async () => ({ title: 'Video title' }) }))
     const user = userEvent.setup()
     render(<TestLibrary />)
     await user.click(await screen.findByText('Romance', { selector: 'summary strong' }))
@@ -381,6 +403,9 @@ describe('focused library', () => {
     const link = (mocks.pieces[0].links as { added_at: string }[])[0]
     expect(Date.parse(link.added_at)).toBeGreaterThanOrEqual(before)
     expect(Date.parse(link.added_at)).toBeLessThanOrEqual(Date.now())
+    await waitFor(() => expect(mocks.rpc).toHaveBeenCalledWith('sm_set_piece_link_title', {
+      piece_id: 'p1', link_url: 'https://youtu.be/abcdefghi', link_title: 'Video title', only_if_missing: true,
+    }))
   })
 
   it('adds a piece with an optional catalogue number, subtitle and score', async () => {

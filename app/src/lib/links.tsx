@@ -45,8 +45,32 @@ export function sortPieceLinks(links: readonly PieceLink[]): PieceLink[] {
   return [...links].sort((a, b) => priority(a.type) - priority(b.type))
 }
 
+export async function fetchLinkTitle(link: PieceLink): Promise<string> {
+  const url = safeUrl(link.url)
+  if (!url || detectLinkType(url) !== link.type || (link.type !== 'youtube' && link.type !== 'spotify')) {
+    throw new Error('This link does not support automatic titles.')
+  }
+  const endpoint = new URL(link.type === 'youtube' ? 'https://www.youtube.com/oembed' : 'https://open.spotify.com/oembed')
+  endpoint.searchParams.set('url', url)
+  if (link.type === 'youtube') endpoint.searchParams.set('format', 'json')
+  const controller = new AbortController()
+  const timeout = setTimeout(() => controller.abort(), 8000)
+  try {
+    const response = await fetch(endpoint, { signal: controller.signal })
+    if (!response.ok) throw new Error(`Title lookup failed (HTTP ${response.status}).`)
+    const data: unknown = await response.json()
+    if (typeof data !== 'object' || data === null || !('title' in data) || typeof data.title !== 'string' || !data.title.trim()) {
+      throw new Error('The provider did not return a title.')
+    }
+    return data.title.trim()
+  } finally {
+    clearTimeout(timeout)
+  }
+}
+
 // Short label for a link chip; same-type links are numbered, other links show their host.
 export function linkLabel(link: PieceLink, links: PieceLink[]): string {
+  if (link.title?.trim()) return link.title.trim()
   if (link.type === 'other') {
     try { return new URL(link.url).hostname.replace(/^www\./, '') } catch { return LINK_TYPES.other.label }
   }

@@ -11,7 +11,7 @@ import { createZip } from '../lib/zip'
 import type { ZipEntry } from '../lib/zip'
 import { todayISO } from '../lib/dates'
 import { confirmDelete } from '../lib/confirmDelete'
-import { detectLinkType, safeUrl } from '../lib/links'
+import { detectLinkType, fetchLinkTitle, safeUrl } from '../lib/links'
 import { FILTERS, MISSING_DATA_FILTERS, SORTS, VIEWS, sortPieces } from '../lib/sorting'
 import type { MissingDataFilter, TableKey, View } from '../lib/sorting'
 import { statusOf } from '../lib/status'
@@ -476,19 +476,43 @@ export function useLibrary(defaults: UserSettings = DEFAULT_USER_SETTINGS, userI
     if (next !== p.title) update(p, { title: next })
   }
 
-  const addLink = (p: Piece, raw: string) => {
+  const addLink = async (p: Piece, raw: string) => {
     const value = raw.trim()
     if (!value) { setOpenLink(null); return }
     const url = safeUrl(value)
     if (!url) { notify('Please enter a valid http(s) link.'); return }
     const links = p.links ?? []
     if (links.some((l) => l.url === url)) { notify('This link is already added.'); return }
-    update(p, { links: [...links, { type: detectLinkType(url), url, added_at: new Date().toISOString() }] })
     setOpenLink(null)
+    try {
+      await run(supabase.from('sm_pieces').update({ links: [...links, { type: detectLinkType(url), url, added_at: new Date().toISOString() }] }).eq('id', p.id))
+    } catch (reason) {
+      notify(`Could not save link: ${uploadErrorMessage(reason)}`)
+    }
   }
   const removeLink = (p: Piece, link: PieceLink) => {
     if (!confirmDelete(`this link from "${p.title}"`)) return
     update(p, { links: (p.links ?? []).filter((l) => l.url !== link.url) })
+  }
+  const setLinkTitle = async (p: Piece, link: PieceLink, title: string, onlyIfMissing = false) => {
+    try {
+      const { data, error } = await supabase.rpc('sm_set_piece_link_title', {
+        piece_id: p.id, link_url: link.url, link_title: title, only_if_missing: onlyIfMissing,
+      })
+      if (error) throw error
+      if (!data && !onlyIfMissing) { notify('This link no longer exists. Refresh the library and try again.'); return }
+      await load()
+    } catch (reason) {
+      notify(`Could not save link title: ${uploadErrorMessage(reason)}`)
+    }
+  }
+  const lookupLinkTitle = async (p: Piece, link: PieceLink) => {
+    try {
+      const title = await fetchLinkTitle(link)
+      await setLinkTitle(p, link, title, true)
+    } catch {
+      notify(`Could not fetch a title for a link in "${p.title}". You can enter one manually.`)
+    }
   }
 
   /** Upload a PDF and add it as a new score of the piece. */
@@ -805,7 +829,7 @@ export function useLibrary(defaults: UserSettings = DEFAULT_USER_SETTINGS, userI
     composerName, setComposerName, composerSaving, composersLoaded, title, setTitle, newCatalogueNumber, setNewCatalogueNumber, newSubtitle, setNewSubtitle, newMusicalKey, setNewMusicalKey, newComposerIds, setNewComposerIds, file, setFile, newScoreTags, setNewScoreTags, newTags, setNewTags, pieceSaving, pieceUploadStatus, setPieceUploadStatus, pieceScoreAttempt, pieceSaveUncertain, discardPieceUpload,
     // actions
     dismissToast, cleanupFiles, closePdf, pdfUrl, openMaterialPdf, openBrowseMaterialPdf, openBrowsePdf, startScoreBrowse, recordPdfPages, recordMaterialPdfPages, addComposer, addPiece, togglePracticed, update, setPieceComposers, remove, startEdit, commitEdit,
-    addLink, removeLink, addScore, updateScore, removeScore, removeComposer, startEditComposer, commitComposerEdit, openPdf,
+    addLink, removeLink, setLinkTitle, lookupLinkTitle, addScore, updateScore, removeScore, removeComposer, startEditComposer, commitComposerEdit, openPdf,
     scoresOf, keysOf, primaryScore, backup, backingUp,
   }
 }

@@ -40,7 +40,7 @@ export function SetlistTuneDetails({ piece, composerNamesOf, onOpenPdf }: {
         <p className="links">
           {links.map((link) => (
             <span className={`link-chip ${link.type}`} key={link.href}>
-              <a href={link.href} target="_blank" rel="noopener noreferrer" title={link.href}>{LINK_TYPES[link.type].glyph}{link.label}</a>
+              <a href={link.href} target="_blank" rel="noopener noreferrer" title={link.href}>{LINK_TYPES[link.type].glyph}<span>{link.label}</span></a>
             </span>
           ))}
         </p>
