@@ -1,6 +1,33 @@
-import { describe, expect, it } from 'vitest'
-import { detectLinkType, safeUrl, sortPieceLinks } from './links'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { detectLinkType, fetchLinkTitle, linkLabel, safeUrl, sortPieceLinks } from './links'
 import type { PieceLink } from '../supabase'
+
+afterEach(() => vi.unstubAllGlobals())
+
+describe('link titles', () => {
+  it('fetches a title from the provider and prefers a saved title for display', async () => {
+    const fetch = vi.fn().mockResolvedValue({ ok: true, json: async () => ({ title: '  Live version  ' }) })
+    vi.stubGlobal('fetch', fetch)
+    const link: PieceLink = { type: 'youtube', url: 'https://youtu.be/123', title: 'My version' }
+    expect(await fetchLinkTitle(link)).toBe('Live version')
+    expect(String(fetch.mock.calls[0][0])).toContain('https://www.youtube.com/oembed?')
+    expect(linkLabel(link, [link])).toBe('My version')
+    const spotify: PieceLink = { type: 'spotify', url: 'https://open.spotify.com/track/1' }
+    await fetchLinkTitle(spotify)
+    expect(String(fetch.mock.calls[1][0])).toContain('https://open.spotify.com/oembed?')
+  })
+
+  it('rejects invalid providers and missing or failed titles', async () => {
+    const fetch = vi.fn().mockResolvedValue({ ok: false, status: 404 })
+    vi.stubGlobal('fetch', fetch)
+    await expect(fetchLinkTitle({ type: 'youtube', url: 'https://example.com' })).rejects.toThrow()
+    expect(fetch).not.toHaveBeenCalled()
+    const link: PieceLink = { type: 'spotify', url: 'https://open.spotify.com/track/1' }
+    await expect(fetchLinkTitle(link)).rejects.toThrow('HTTP 404')
+    fetch.mockResolvedValue({ ok: true, json: async () => ({ title: ' ' }) })
+    await expect(fetchLinkTitle(link)).rejects.toThrow('did not return a title')
+  })
+})
 
 describe('sortPieceLinks', () => {
   it('groups YouTube before Spotify without changing the order within groups or mutating the input', () => {

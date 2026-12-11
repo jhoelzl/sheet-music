@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react'
 import type { Piece } from '../supabase'
 import type { Library } from '../hooks/useLibrary'
 import { practicedText } from '../lib/dates'
@@ -10,9 +11,20 @@ import { ComposerPicker } from './ComposerPicker'
 import { Rating } from './Rating'
 import { TagInput } from './TagInput'
 import { AddToSetlists } from './AddToSetlists'
+import { EditIcon } from './icons'
 
 export function PieceCard({ lib, p }: { lib: Library; p: Piece }) {
   const status = statusOf(p)
+  const attemptedTitles = useRef(new Set<string>())
+  const lookupRef = useRef(lib.lookupLinkTitle)
+  useEffect(() => { lookupRef.current = lib.lookupLinkTitle }, [lib.lookupLinkTitle])
+  useEffect(() => {
+    for (const link of p.links ?? []) {
+      if (link.title?.trim() || (link.type !== 'youtube' && link.type !== 'spotify') || attemptedTitles.current.has(link.url)) continue
+      attemptedTitles.current.add(link.url)
+      void lookupRef.current(p, link)
+    }
+  }, [p])
   return (
     <article className="piece">
       <div className="piece-head">
@@ -72,14 +84,19 @@ export function PieceCard({ lib, p }: { lib: Library; p: Piece }) {
             const label = linkLabel(link, p.links ?? [])
             return (
               <span className={`link-chip ${link.type}`} key={link.url}>
-                <a href={href} target="_blank" rel="noopener noreferrer" title={href}>{LINK_TYPES[link.type].glyph}{label}</a>
+                <a href={href} target="_blank" rel="noopener noreferrer" title={href}>{LINK_TYPES[link.type].glyph}<span>{label}</span></a>
+                <button type="button" className="icon-btn compact link-title-edit" aria-label={`Edit ${label} link title for ${p.title}`}
+                  title="Edit link title" onClick={() => {
+                    const title = window.prompt('Link title', link.title ?? '')
+                    if (title !== null) void lib.setLinkTitle(p, link, title)
+                  }}>{EditIcon}</button>
                 <DeleteButton compact label={`Delete ${label} link from ${p.title}`} onClick={() => lib.removeLink(p, link)} />
               </span>
             )
           })}
           {lib.openLink === p.id ? (
             <input className="link-input" autoFocus type="url" aria-label={`Add link for ${p.title}`} placeholder="Paste a YouTube, Spotify, Instagram or other link"
-              onBlur={(e) => lib.addLink(p, e.target.value)}
+              onBlur={(e) => void lib.addLink(p, e.target.value)}
               onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur(); if (e.key === 'Escape') { e.currentTarget.value = ''; e.currentTarget.blur() } }} />
           ) : (
             <button className="add-link" title="Add a YouTube, Spotify, Instagram or other link" onClick={() => lib.setOpenLink(p.id)}>+ Link</button>

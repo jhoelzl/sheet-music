@@ -6,7 +6,8 @@ import { sharedStorageClient } from '../supabase'
 import { PDF_STORAGE_BUCKET } from '../config'
 import { exportFile } from '../lib/exportFile'
 import { downloadSetlistMarkdown, downloadSetlistPdf, downloadSetlistScores, scoreExtension } from '../lib/setlistExport'
-import { LINK_TYPES, linkLabel, safeUrl, sortPieceLinks } from '../lib/links'
+import { fetchLinkTitle, LINK_TYPES, linkLabel, safeUrl, sortPieceLinks } from '../lib/links'
+import { offlineGet, offlinePut } from '../lib/offlineStore'
 import { PauseIcon } from './icons'
 import { ShareQr } from './ShareQr'
 import { SetlistComment } from './SetlistComment'
@@ -20,6 +21,38 @@ import { useDragReorder } from '../hooks/useDragReorder'
 
 type Entry = { id: string; title: string; is_placeholder?: boolean; comment: string | null; musical_key: string | null; score_path: string | null; composers?: string[]; links?: PieceLink[] }
 type SharedList = { name: string; archived: boolean; entries: Entry[] }
+
+function SharedLink({ link, links, token }: { link: PieceLink; links: PieceLink[]; token: string }) {
+  const [discovered, setDiscovered] = useState('')
+  const [unavailable, setUnavailable] = useState(false)
+  const href = safeUrl(link.url)
+  const { url, type, title } = link
+  useEffect(() => {
+    if (title?.trim() || (type !== 'youtube' && type !== 'spotify')) return
+    let active = true
+    const key = `shared-link-title:${token}:${url}`
+    void (async () => {
+      let cached: string | undefined
+      try { cached = await offlineGet<string>('api', key) } catch (error) { console.warn('Could not read cached link title', error) }
+      if (cached) { if (active) setDiscovered(cached); return }
+      try {
+        const found = await fetchLinkTitle({ url, type })
+        if (active) setDiscovered(found)
+        try { await offlinePut('api', key, found) } catch (error) { console.warn('Could not cache link title', error) }
+      } catch {
+        if (active) setUnavailable(true)
+      }
+    })()
+    return () => { active = false }
+  }, [url, type, title, token])
+  if (!href || !LINK_TYPES[link.type]) return null
+  const label = linkLabel(link, links)
+  return <span className={`link-chip ${link.type}`}>
+    <a href={href} target="_blank" rel="noopener noreferrer" title={unavailable ? `Title unavailable: ${href}` : href}>
+      {LINK_TYPES[link.type].glyph}<span>{link.title?.trim() || discovered || label}</span>
+    </a>
+  </span>
+}
 
 export function SharedSetlistPage({ token }: { token: string }) {
   const [list, setList] = useState<SharedList | null>(null)
@@ -292,13 +325,9 @@ export function SharedSetlistPage({ token }: { token: string }) {
                 </div>
               </div>
               {(entry.links ?? []).length > 0 && <div className="links shared-tune-links" aria-label={`Links for ${entry.title}`}>
-                {sortPieceLinks(entry.links ?? []).map((link, linkIndex) => {
-                  const href = safeUrl(link.url)
-                  if (!href || !LINK_TYPES[link.type]) return null
-                  return <span className={`link-chip ${link.type}`} key={`${href}-${linkIndex}`}>
-                    <a href={href} target="_blank" rel="noopener noreferrer" title={href}>{LINK_TYPES[link.type].glyph}{linkLabel(link, entry.links ?? [])}</a>
-                  </span>
-                })}
+                {sortPieceLinks(entry.links ?? []).map((link, linkIndex) => (
+                  <SharedLink key={`${link.url}-${linkIndex}`} link={link} links={entry.links ?? []} token={token} />
+                ))}
               </div>}
               <SetlistComment className="shared-tune-note" title={entry.title} comment={entry.comment} disabled={busy || list.archived}
                 onSave={(value) => void edit({ action: 'comment', entry_id: entry.id, value })} />

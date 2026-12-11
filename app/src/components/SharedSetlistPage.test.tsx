@@ -105,6 +105,16 @@ describe('shared setlist', () => {
     expect(screen.queryByLabelText('Links for Break')).toBeNull()
   })
 
+  it('displays saved link titles on the shared setlist', async () => {
+    rpc.mockResolvedValue({ data: { name: 'Gig', archived: false, entries: [{
+      id: 'a', title: 'Tune', comment: null,
+      links: [{ type: 'spotify', url: 'https://open.spotify.com/track/1', title: 'My favourite recording' }],
+    }] }, error: null })
+    render(<SharedSetlistPage token="secret" />)
+    expect((await screen.findByRole('link', { name: 'My favourite recording' })).getAttribute('href'))
+      .toBe('https://open.spotify.com/track/1')
+  })
+
   it('shows linked videos in the player for a tune without a score', async () => {
     rpc.mockImplementation(async (name: string) => name === 'sm_shared_setlist'
       ? { data: { name: 'Gig', archived: false, entries: [

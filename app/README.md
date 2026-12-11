@@ -72,6 +72,13 @@ Setlists and memberships load once when the library opens and refresh when
 you return to it. Archived setlists must be restored before they can be edited.
 The setlist menu starts collapsed; expand it to select, create or reorder setlists.
 When playing a setlist, linked videos are shown when a tune has no score attached.
+
+YouTube and Spotify link titles are fetched automatically when a tune is opened in
+the library. Use the edit icon beside a link to set your own title. If lookup
+fails, the provider label remains visible and a title can still be entered
+manually. Saved titles are included in shared setlists. A shared page can also
+look up missing titles and cache them on that device for offline use; opening a
+link or looking up its title contacts the corresponding provider.
 Use **Export PDF** or **Export Markdown** on a setlist to download its ordered
 tunes, selected score keys, placeholders and notes without the score files.
 When no score is selected, the first score's key is used. PDF pages use rendered

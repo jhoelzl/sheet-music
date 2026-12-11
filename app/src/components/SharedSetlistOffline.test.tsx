@@ -16,7 +16,20 @@ const list = { name: 'Gig', archived: false, entries: [{ id: 'a', title: 'Tune',
 
 describe('shared setlist offline', () => {
   beforeEach(() => { store.clear(); rpc.mockReset(); download.mockReset() })
-  afterEach(cleanup)
+  afterEach(() => { cleanup(); vi.unstubAllGlobals() })
+
+  it('caches automatically discovered titles for offline shared views', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: true, json: async () => ({ title: 'Recording title' }) }))
+    rpc.mockResolvedValueOnce({ data: list, error: null })
+    const first = render(<SharedSetlistPage token="t" />)
+    expect(await screen.findByRole('link', { name: 'Recording title' })).toBeTruthy()
+    await vi.waitFor(() => expect(store.get('shared-link-title:t:https://open.spotify.com/track/1')).toBe('Recording title'))
+    first.unmount()
+    vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new Error('offline')))
+    rpc.mockResolvedValueOnce({ data: null, error: { message: 'Failed to fetch' } })
+    render(<SharedSetlistPage token="t" />)
+    expect(await screen.findByRole('link', { name: 'Recording title' })).toBeTruthy()
+  })
 
   it('saves the list and scores, then shows the saved copy when the connection fails', async () => {
     rpc.mockResolvedValueOnce({ data: list, error: null })
