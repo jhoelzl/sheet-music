@@ -82,7 +82,8 @@ link or looking up its title contacts the corresponding provider.
 Links with “backing track” in their title are grouped separately in the library
 and setlists. Use **Move** beside a library link to correct its group; that
 choice is saved and shared. Backing tracks with a BPM in their title show a
-shorter label while retaining the full title for accessibility.
+shorter label while retaining the full title for accessibility. They are sorted
+by BPM and then title; tracks without a recognized BPM follow them.
 Use **Export PDF** or **Export Markdown** on a setlist to download its ordered
 tunes, selected score keys, placeholders and notes without the score files.
 When no score is selected, the first score's key is used. PDF pages use rendered

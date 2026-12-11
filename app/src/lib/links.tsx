@@ -51,14 +51,27 @@ export function isBackingTrack(link: PieceLink): boolean {
   return /\bbacking\s+track\b/i.test(link.title ?? '')
 }
 
+function backingTrackBpm(link: PieceLink): number | null {
+  const match = link.title?.match(/\b(\d{2,3})\s*bpm\b/i)
+  return match ? Number(match[1]) : null
+}
+
 export function groupPieceLinks(links: readonly PieceLink[]): { listen: PieceLink[]; backing: PieceLink[] } {
   const sorted = sortPieceLinks(links)
-  return { listen: sorted.filter((link) => !isBackingTrack(link)), backing: sorted.filter(isBackingTrack) }
+  const backing = sorted.filter(isBackingTrack)
+  backing.sort((a, b) => {
+    const aBpm = backingTrackBpm(a)
+    const bBpm = backingTrackBpm(b)
+    if (aBpm === null) return bBpm === null ? 0 : 1
+    if (bBpm === null) return -1
+    return aBpm - bBpm || backingTrackLabel(a, sorted).localeCompare(backingTrackLabel(b, sorted), undefined, { numeric: true, sensitivity: 'base' })
+  })
+  return { listen: sorted.filter((link) => !isBackingTrack(link)), backing }
 }
 
 export function backingTrackLabel(link: PieceLink, links: PieceLink[]): string {
   const title = linkLabel(link, links)
-  if (!/\b\d{2,3}\s*bpm\b/i.test(title) || !/\bbacking\s+track\b/i.test(title)) return title
+  if (backingTrackBpm(link) === null || !/\bbacking\s+track\b/i.test(title)) return title
   return title.replace(/\bbacking\s+track\b\s*[-–—:|]?\s*/i, '').trim().replace(/,\s*/g, ' · ') || title
 }
 

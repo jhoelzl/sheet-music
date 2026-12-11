@@ -150,6 +150,20 @@ describe('shared setlist', () => {
     expect(within(backing).getByRole('link', { name: 'Backing Track 120 bpm' }).textContent).toBe('120 bpm')
   })
 
+  it('reorders backing tracks after a missing title is discovered', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: true, json: async () => ({ title: 'Backing Track 150 bpm' }) }))
+    rpc.mockResolvedValue({ data: { name: 'Gig', archived: false, entries: [{
+      id: 'a', title: 'Tune', comment: null, links: [
+        { type: 'youtube', url: 'https://youtu.be/late-190', title: 'Backing Track 190 bpm' },
+        { type: 'youtube', url: 'https://youtu.be/late-150', kind: 'backing' },
+      ],
+    }] }, error: null })
+    render(<SharedSetlistPage token="sort-discovery" />)
+    await screen.findByRole('link', { name: 'Backing Track 150 bpm' })
+    const backing = screen.getByRole('group', { name: 'Backing tracks for Tune' })
+    expect(within(backing).getAllByRole('link').map((link) => link.textContent)).toEqual(['150 bpm', '190 bpm'])
+  })
+
   it('keeps a manually corrected link in Listen when a backing title is discovered', async () => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: true, json: async () => ({ title: 'Backing Track 120 bpm' }) }))
     rpc.mockResolvedValue({ data: { name: 'Gig', archived: false, entries: [{

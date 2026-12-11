@@ -5,14 +5,14 @@ import type { PieceLink } from '../supabase'
 afterEach(() => vi.unstubAllGlobals())
 
 describe('backing track links', () => {
-  it('detects titles without changing existing order and honors owner overrides', () => {
+  it('detects titles and honors owner overrides', () => {
     const links: PieceLink[] = [
       { type: 'spotify', url: 'https://spotify.com/one', title: 'Backing Track 120 BPM' },
       { type: 'youtube', url: 'https://youtu.be/one', title: 'backing track 180 bpm, C, Gypsy' },
       { type: 'youtube', url: 'https://youtu.be/two', title: 'Solo', kind: 'backing' },
       { type: 'youtube', url: 'https://youtu.be/three', title: 'Backing Track', kind: 'recording' },
     ]
-    expect(groupPieceLinks(links)).toEqual({ listen: [links[3]], backing: [links[1], links[2], links[0]] })
+    expect(groupPieceLinks(links)).toEqual({ listen: [links[3]], backing: [links[0], links[1], links[2]] })
     expect(isBackingTrack({ type: 'youtube', url: 'https://youtu.be/four' })).toBe(false)
     expect(backingTrackLabel(links[1], links)).toBe('180 bpm · C · Gypsy')
     expect(backingTrackLabel(links[2], links)).toBe('Solo')
@@ -20,6 +20,20 @@ describe('backing track links', () => {
     expect(backingTrackLabel(links[3], links)).toBe('Backing Track')
     const untimed: PieceLink = { type: 'youtube', url: 'https://youtu.be/five', title: 'Backing Track in C, Gypsy' }
     expect(backingTrackLabel(untimed, [untimed])).toBe('Backing Track in C, Gypsy')
+  })
+
+  it('sorts backing tracks by numeric BPM then display title, with untimed links last', () => {
+    const links: PieceLink[] = [
+      { type: 'youtube', url: 'https://youtu.be/1', title: 'Backing Track 150 bpm, F, Gypsy' },
+      { type: 'youtube', url: 'https://youtu.be/2', title: 'Backing Track 190 bpm, F, Gypsy' },
+      { type: 'youtube', url: 'https://youtu.be/3', title: 'Backing Track 150 bpm, F' },
+      { type: 'spotify', url: 'https://spotify.com/4', title: 'Backing Track 90 BPM' },
+      { type: 'youtube', url: 'https://youtu.be/5', title: 'Backing Track in C' },
+      { type: 'spotify', url: 'https://spotify.com/6', title: 'Backing Track in D' },
+      { type: 'youtube', url: 'https://youtu.be/7', title: 'Recording' },
+    ]
+    expect(groupPieceLinks(links)).toEqual({ listen: [links[6]], backing: [links[3], links[2], links[0], links[1], links[4], links[5]] })
+    expect(links[0].url).toBe('https://youtu.be/1')
   })
 })
 
