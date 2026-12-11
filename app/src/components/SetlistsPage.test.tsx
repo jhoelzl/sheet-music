@@ -187,6 +187,30 @@ describe('setlists page', () => {
     expect((screen.getByRole('textbox', { name: 'Setlist name' }) as HTMLInputElement).value).toBe('Draft')
   })
 
+  it('shows unshared setlist history and refreshes the list after rollback', async () => {
+    mocks.setlists = [{ id: 's1', name: 'Gig', position: 0, archived_at: null }]
+    const baseRpc = mocks.rpc.getMockImplementation()!
+    mocks.rpc.mockImplementation(async (name: string, args: Record<string, unknown>) => {
+      if (name === 'sm_setlist_history_for_owner') return { data: [
+        { id: 7, created_at: '2026-12-01T10:00:00Z', action: 'add', detail: { title: 'Waltz' } },
+      ], error: null }
+      if (name === 'sm_setlist_restore_for_owner') {
+        mocks.setlists[0].name = 'Earlier name'
+        return { error: null }
+      }
+      return baseRpc(name, args)
+    })
+    const user = userEvent.setup()
+    render(<SetlistsPage lib={lib} />)
+    await screen.findByRole('heading', { name: 'Gig' })
+    await user.click(screen.getByRole('button', { name: 'History' }))
+    expect(await screen.findByText('Tune added')).toBeTruthy()
+    expect(mocks.rpc).toHaveBeenCalledWith('sm_setlist_history_for_owner', { list_id: 's1' })
+    await user.click(screen.getByRole('button', { name: 'Roll back to before this' }))
+    expect(mocks.rpc).toHaveBeenCalledWith('sm_setlist_restore_for_owner', { list_id: 's1', history_id: 7 })
+    expect(await screen.findByRole('heading', { name: 'Earlier name' })).toBeTruthy()
+  })
+
   it('restores the selected setlist and archived filter after remount', async () => {
     mocks.setlists = [
       { id: 's1', name: 'First', position: 0, archived_at: null },

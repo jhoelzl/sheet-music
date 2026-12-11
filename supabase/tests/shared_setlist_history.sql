@@ -15,6 +15,7 @@ insert into public.sm_setlist_pieces (id, setlist_id, piece_id, position, commen
   ('60000000-0000-0000-0000-000000000021', '50000000-0000-0000-0000-000000000021', '20000000-0000-0000-0000-000000000021', 0, 'Original');
 insert into public.sm_setlist_shares (setlist_id, token) values
   ('50000000-0000-0000-0000-000000000021', 'history-secret');
+delete from public.sm_setlist_history where setlist_id = '50000000-0000-0000-0000-000000000021';
 
 set local role anon;
 select is(jsonb_array_length(public.sm_shared_setlist_history('history-secret')), 0, 'history starts empty');
