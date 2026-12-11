@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useId, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
 import { OFFLINE_WRITE_MESSAGE } from '../lib/offlineFetch'
 import { isConnectionFailure, loadSharedFile, loadSharedList, saveSharedFile, saveSharedList } from '../lib/sharedOffline'
@@ -56,12 +56,23 @@ function SharedLink({ link, links, token, onFound }: { link: PieceLink; links: P
 
 function SharedLinks({ entry, token }: { entry: Entry; token: string }) {
   const [titles, setTitles] = useState<Record<string, string>>({})
+  const [open, setOpen] = useState(false)
+  const linksId = useId()
   const onFound = useCallback((url: string, title: string) => {
     setTitles((current) => current[url] === title ? current : { ...current, [url]: title })
   }, [])
   const links = (entry.links ?? []).map((link) => link.title?.trim() || !titles[link.url] ? link : { ...link, title: titles[link.url] })
-  return <LinkGroups title={entry.title} className="shared-tune-links" links={links}
-    renderLink={(link, all) => <SharedLink link={link} links={all} token={token} onFound={onFound} />} />
+  const count = links.filter((link) => safeUrl(link.url) && LINK_TYPES[link.type]).length
+  if (!count) return null
+  const label = `${count} ${count === 1 ? 'link' : 'links'}`
+  return <div className="shared-tune-links">
+    <button type="button" className="shared-links-toggle" aria-label={`${label} for ${entry.title}`}
+      aria-expanded={open} aria-controls={linksId} onClick={() => setOpen((current) => !current)}>{label}</button>
+    <div id={linksId} hidden={!open}>
+      <LinkGroups title={entry.title} links={links}
+        renderLink={(link, all) => <SharedLink link={link} links={all} token={token} onFound={onFound} />} />
+    </div>
+  </div>
 }
 
 export function SharedSetlistPage({ token, onBackToLibrary }: { token: string; onBackToLibrary?: () => void }) {

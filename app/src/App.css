@@ -956,6 +956,11 @@ button.tag:hover, button.tag.on { border-color: var(--accent-strong); background
 .shared-tune-actions .shared-download:hover, .shared-tune-actions .shared-move:hover:not(:disabled) { color: var(--accent); background: var(--accent-soft); }
 .shared-tune-actions .shared-move:disabled { opacity: .3; }
 .shared-tune-links { margin: 0; padding-left: 74px; }
+.shared-links-toggle { display: inline-flex; align-items: center; gap: 7px; min-height: 36px; padding: 0; color: var(--muted); font: inherit; font-size: 13px; font-weight: 600; background: none; border: 0; cursor: pointer; }
+.shared-links-toggle::after { content: ''; width: 6px; height: 6px; border-right: 1.5px solid currentColor; border-bottom: 1.5px solid currentColor; transform: rotate(45deg) translateY(-2px); }
+.shared-links-toggle[aria-expanded="true"]::after { transform: rotate(225deg) translate(-1px, -1px); }
+.shared-links-toggle:hover { color: var(--accent-strong); }
+.shared-tune-links .link-groups { margin-top: 4px; }
 .shared-setlist-entries .setlist-comment-view, .shared-setlist-entries .setlist-comment { margin: 0 0 0 74px; width: calc(100% - 74px); box-sizing: border-box; }
 .shared-setlist-entries .setlist-comment-view { padding: 10px 14px; font-size: 14px; background: var(--subtle); border: 0; border-left: 3px solid var(--accent-line); border-radius: 4px 10px 10px 4px; }
 .shared-setlist-entries .setlist-comment-md { color: var(--text); }
@@ -973,6 +978,7 @@ button.tag:hover, button.tag.on { border-color: var(--accent-strong); background
   .shared-tune-actions { flex-basis: 100%; justify-content: flex-end; border-top: 1px solid var(--line); padding-top: 6px; margin-top: 2px; }
   .shared-tune-key { order: 3; }
   .shared-tune-links, .shared-setlist-entries .setlist-comment-view, .shared-setlist-entries .setlist-comment, .shared-setlist-entries .setlist-comment-add { margin-left: 0; padding-left: 0; }
+  .shared-links-toggle { min-height: 44px; }
   .shared-setlist-entries .setlist-comment-view { padding: 10px 12px; width: 100%; }
   .shared-setlist-entries .setlist-comment { width: 100%; }
   .shared-setlist-entries .setlist-comment-add { padding: 4px 10px; }
