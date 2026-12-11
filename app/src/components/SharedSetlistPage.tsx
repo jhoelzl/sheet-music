@@ -6,7 +6,7 @@ import { sharedStorageClient } from '../supabase'
 import { PDF_STORAGE_BUCKET } from '../config'
 import { exportFile } from '../lib/exportFile'
 import { downloadSetlistMarkdown, downloadSetlistPdf, downloadSetlistScores, scoreExtension } from '../lib/setlistExport'
-import { fetchLinkTitle, LINK_TYPES, linkLabel, safeUrl, sortPieceLinks } from '../lib/links'
+import { backingTrackLabel, fetchLinkTitle, isBackingTrack, LINK_TYPES, linkLabel, safeUrl } from '../lib/links'
 import { offlineGet, offlinePut } from '../lib/offlineStore'
 import { PauseIcon } from './icons'
 import { ShareQr } from './ShareQr'
@@ -18,12 +18,12 @@ import type { PlayerEntry } from './SetlistPlayer'
 import type { Piece, PieceLink, PieceScore } from '../supabase'
 import { MusicIcon, ArrowDownIcon, ArrowUpIcon, ChevronLeftIcon, DownloadIcon, GripIcon, HistoryIcon, ListIcon, PlayIcon, PlusIcon, ShareIcon } from './icons'
 import { useDragReorder } from '../hooks/useDragReorder'
+import { LinkGroups } from './LinkGroups'
 
 type Entry = { id: string; title: string; is_placeholder?: boolean; comment: string | null; musical_key: string | null; score_path: string | null; composers?: string[]; links?: PieceLink[] }
 type SharedList = { name: string; archived: boolean; entries: Entry[] }
 
-function SharedLink({ link, links, token }: { link: PieceLink; links: PieceLink[]; token: string }) {
-  const [discovered, setDiscovered] = useState('')
+function SharedLink({ link, links, token, onFound }: { link: PieceLink; links: PieceLink[]; token: string; onFound: (url: string, title: string) => void }) {
   const [unavailable, setUnavailable] = useState(false)
   const href = safeUrl(link.url)
   const { url, type, title } = link
@@ -34,24 +34,34 @@ function SharedLink({ link, links, token }: { link: PieceLink; links: PieceLink[
     void (async () => {
       let cached: string | undefined
       try { cached = await offlineGet<string>('api', key) } catch (error) { console.warn('Could not read cached link title', error) }
-      if (cached) { if (active) setDiscovered(cached); return }
+      if (cached) { if (active) onFound(url, cached); return }
       try {
         const found = await fetchLinkTitle({ url, type })
-        if (active) setDiscovered(found)
+        if (active) onFound(url, found)
         try { await offlinePut('api', key, found) } catch (error) { console.warn('Could not cache link title', error) }
       } catch {
         if (active) setUnavailable(true)
       }
     })()
     return () => { active = false }
-  }, [url, type, title, token])
+  }, [url, type, title, token, onFound])
   if (!href || !LINK_TYPES[link.type]) return null
   const label = linkLabel(link, links)
   return <span className={`link-chip ${link.type}`}>
-    <a href={href} target="_blank" rel="noopener noreferrer" title={unavailable ? `Title unavailable: ${href}` : href}>
-      {LINK_TYPES[link.type].glyph}<span>{link.title?.trim() || discovered || label}</span>
+    <a href={href} target="_blank" rel="noopener noreferrer" aria-label={label} title={unavailable ? `Title unavailable: ${href}` : label}>
+      {LINK_TYPES[link.type].glyph}<span>{isBackingTrack(link) ? backingTrackLabel(link, links) : label}</span>
     </a>
   </span>
+}
+
+function SharedLinks({ entry, token }: { entry: Entry; token: string }) {
+  const [titles, setTitles] = useState<Record<string, string>>({})
+  const onFound = useCallback((url: string, title: string) => {
+    setTitles((current) => current[url] === title ? current : { ...current, [url]: title })
+  }, [])
+  const links = (entry.links ?? []).map((link) => link.title?.trim() || !titles[link.url] ? link : { ...link, title: titles[link.url] })
+  return <LinkGroups title={entry.title} className="shared-tune-links" links={links}
+    renderLink={(link, all) => <SharedLink link={link} links={all} token={token} onFound={onFound} />} />
 }
 
 export function SharedSetlistPage({ token, onBackToLibrary }: { token: string; onBackToLibrary?: () => void }) {
@@ -327,11 +337,7 @@ export function SharedSetlistPage({ token, onBackToLibrary }: { token: string; o
                     onClick={() => { if (window.confirm(`Remove "${entry.title}" from the setlist? You can undo this in History.`)) void edit({ action: 'remove', entry_id: entry.id }) }} />
                 </div>
               </div>
-              {(entry.links ?? []).length > 0 && <div className="links shared-tune-links" aria-label={`Links for ${entry.title}`}>
-                {sortPieceLinks(entry.links ?? []).map((link, linkIndex) => (
-                  <SharedLink key={`${link.url}-${linkIndex}`} link={link} links={entry.links ?? []} token={token} />
-                ))}
-              </div>}
+              {(entry.links ?? []).length > 0 && <SharedLinks entry={entry} token={token} />}
               <SetlistComment className="shared-tune-note" title={entry.title} comment={entry.comment} disabled={busy || list.archived}
                 onSave={(value) => void edit({ action: 'comment', entry_id: entry.id, value })} />
             </li>

@@ -45,6 +45,23 @@ export function sortPieceLinks(links: readonly PieceLink[]): PieceLink[] {
   return [...links].sort((a, b) => priority(a.type) - priority(b.type))
 }
 
+export function isBackingTrack(link: PieceLink): boolean {
+  if (link.kind === 'backing') return true
+  if (link.kind === 'recording') return false
+  return /\bbacking\s+track\b/i.test(link.title ?? '')
+}
+
+export function groupPieceLinks(links: readonly PieceLink[]): { listen: PieceLink[]; backing: PieceLink[] } {
+  const sorted = sortPieceLinks(links)
+  return { listen: sorted.filter((link) => !isBackingTrack(link)), backing: sorted.filter(isBackingTrack) }
+}
+
+export function backingTrackLabel(link: PieceLink, links: PieceLink[]): string {
+  const title = linkLabel(link, links)
+  if (!/\b\d{2,3}\s*bpm\b/i.test(title) || !/\bbacking\s+track\b/i.test(title)) return title
+  return title.replace(/\bbacking\s+track\b\s*[-–—:|]?\s*/i, '').trim().replace(/,\s*/g, ' · ') || title
+}
+
 export async function fetchLinkTitle(link: PieceLink): Promise<string> {
   const url = safeUrl(link.url)
   if (!url || detectLinkType(url) !== link.type || (link.type !== 'youtube' && link.type !== 'spotify')) {
@@ -69,7 +86,7 @@ export async function fetchLinkTitle(link: PieceLink): Promise<string> {
 }
 
 // Short label for a link chip; same-type links are numbered, other links show their host.
-export function linkLabel(link: PieceLink, links: PieceLink[]): string {
+export function linkLabel(link: PieceLink, links: readonly PieceLink[]): string {
   if (link.title?.trim()) return link.title.trim()
   if (link.type === 'other') {
     try { return new URL(link.url).hostname.replace(/^www\./, '') } catch { return LINK_TYPES.other.label }

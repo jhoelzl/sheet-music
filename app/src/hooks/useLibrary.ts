@@ -514,6 +514,16 @@ export function useLibrary(defaults: UserSettings = DEFAULT_USER_SETTINGS, userI
       notify(`Could not fetch a title for a link in "${p.title}". You can enter one manually.`)
     }
   }
+  const setLinkKind = async (p: Piece, link: PieceLink, kind: 'backing' | 'recording') => {
+    try {
+      const { data, error } = await supabase.rpc('sm_set_piece_link_kind', { piece_id: p.id, link_url: link.url, link_kind: kind })
+      if (error) throw error
+      if (!data) { notify('This link no longer exists. Refresh the library and try again.'); return }
+      await load()
+    } catch (reason) {
+      notify(`Could not change link category: ${uploadErrorMessage(reason)}`)
+    }
+  }
 
   /** Upload a PDF and add it as a new score of the piece. */
   const addScore = async (p: Piece, f: File, musical_key: string | null, tags: string[], id: string, onStage: (stage: UploadStage) => void): Promise<{ error: string | null; newAttempt?: boolean }> => {
@@ -829,7 +839,7 @@ export function useLibrary(defaults: UserSettings = DEFAULT_USER_SETTINGS, userI
     composerName, setComposerName, composerSaving, composersLoaded, title, setTitle, newCatalogueNumber, setNewCatalogueNumber, newSubtitle, setNewSubtitle, newMusicalKey, setNewMusicalKey, newComposerIds, setNewComposerIds, file, setFile, newScoreTags, setNewScoreTags, newTags, setNewTags, pieceSaving, pieceUploadStatus, setPieceUploadStatus, pieceScoreAttempt, pieceSaveUncertain, discardPieceUpload,
     // actions
     dismissToast, cleanupFiles, closePdf, pdfUrl, openMaterialPdf, openBrowseMaterialPdf, openBrowsePdf, startScoreBrowse, recordPdfPages, recordMaterialPdfPages, addComposer, addPiece, togglePracticed, update, setPieceComposers, remove, startEdit, commitEdit,
-    addLink, removeLink, setLinkTitle, lookupLinkTitle, addScore, updateScore, removeScore, removeComposer, startEditComposer, commitComposerEdit, openPdf,
+    addLink, removeLink, setLinkTitle, setLinkKind, lookupLinkTitle, addScore, updateScore, removeScore, removeComposer, startEditComposer, commitComposerEdit, openPdf,
     scoresOf, keysOf, primaryScore, backup, backingUp,
   }
 }

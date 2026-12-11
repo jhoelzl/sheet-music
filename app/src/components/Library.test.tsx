@@ -266,6 +266,27 @@ describe('focused library', () => {
     expect(within(card).getByRole('button', { name: 'Delete Spotify 2 link from Romance' })).toBeTruthy()
   })
 
+  it('lets the owner correct a link category without changing its title', async () => {
+    mocks.pieces[0].links = [{ type: 'youtube', url: 'https://youtu.be/track', title: 'Backing Track 140 bpm, C' }]
+    mocks.rpc.mockImplementation(async (name: string, args: { link_kind: string }) => {
+      if (name === 'sm_set_piece_link_kind') {
+        mocks.pieces[0].links = [{ type: 'youtube', url: 'https://youtu.be/track', title: 'Backing Track 140 bpm, C', kind: args.link_kind }]
+      }
+      return { data: true, error: null }
+    })
+    const user = userEvent.setup()
+    render(<TestLibrary />)
+    await user.click(await screen.findByText('Romance', { selector: 'summary strong' }))
+    const backing = screen.getByRole('group', { name: 'Backing tracks for Romance' })
+    expect(within(backing).getByRole('link', { name: 'Backing Track 140 bpm, C' }).textContent).toBe('140 bpm · C')
+    await user.click(within(backing).getByRole('button', { name: 'Move Backing Track 140 bpm, C to Listen' }))
+    expect(mocks.rpc).toHaveBeenCalledWith('sm_set_piece_link_kind', {
+      piece_id: 'p1', link_url: 'https://youtu.be/track', link_kind: 'recording',
+    })
+    expect(await screen.findByRole('group', { name: 'Listen for Romance' })).toBeTruthy()
+    expect(screen.queryByRole('group', { name: 'Backing tracks for Romance' })).toBeNull()
+  })
+
   it('uses score id to break ties in score position', async () => {
     mocks.scores = [
       { id: 'b', piece_id: 'p1', pdf_path: 'b.pdf', musical_key: 'G', tags: [], position: 0 },

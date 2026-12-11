@@ -79,6 +79,10 @@ fails, the provider label remains visible and a title can still be entered
 manually. Saved titles are included in shared setlists. A shared page can also
 look up missing titles and cache them on that device for offline use; opening a
 link or looking up its title contacts the corresponding provider.
+Links with “backing track” in their title are grouped separately in the library
+and setlists. Use **Move** beside a library link to correct its group; that
+choice is saved and shared. Backing tracks with a BPM in their title show a
+shorter label while retaining the full title for accessibility.
 Use **Export PDF** or **Export Markdown** on a setlist to download its ordered
 tunes, selected score keys, placeholders and notes without the score files.
 When no score is selected, the first score's key is used. PDF pages use rendered

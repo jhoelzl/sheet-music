@@ -19,16 +19,18 @@ describe('shared setlist offline', () => {
   afterEach(() => { cleanup(); vi.unstubAllGlobals() })
 
   it('caches automatically discovered titles for offline shared views', async () => {
-    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: true, json: async () => ({ title: 'Recording title' }) }))
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: true, json: async () => ({ title: 'Backing Track 120 bpm' }) }))
     rpc.mockResolvedValueOnce({ data: list, error: null })
     const first = render(<SharedSetlistPage token="t" />)
-    expect(await screen.findByRole('link', { name: 'Recording title' })).toBeTruthy()
-    await vi.waitFor(() => expect(store.get('shared-link-title:t:https://open.spotify.com/track/1')).toBe('Recording title'))
+    expect(await screen.findByRole('group', { name: 'Backing tracks for Tune' })).toBeTruthy()
+    expect(screen.getByRole('link', { name: 'Backing Track 120 bpm' })).toBeTruthy()
+    await vi.waitFor(() => expect(store.get('shared-link-title:t:https://open.spotify.com/track/1')).toBe('Backing Track 120 bpm'))
     first.unmount()
     vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new Error('offline')))
     rpc.mockResolvedValueOnce({ data: null, error: { message: 'Failed to fetch' } })
     render(<SharedSetlistPage token="t" />)
-    expect(await screen.findByRole('link', { name: 'Recording title' })).toBeTruthy()
+    expect(await screen.findByRole('group', { name: 'Backing tracks for Tune' })).toBeTruthy()
+    expect(screen.getByRole('link', { name: 'Backing Track 120 bpm' })).toBeTruthy()
   })
 
   it('saves the list and scores, then shows the saved copy when the connection fails', async () => {

@@ -2,7 +2,7 @@ import { useEffect, useRef } from 'react'
 import type { Piece } from '../supabase'
 import type { Library } from '../hooks/useLibrary'
 import { practicedText } from '../lib/dates'
-import { LINK_TYPES, linkLabel, safeUrl, sortPieceLinks } from '../lib/links'
+import { backingTrackLabel, isBackingTrack, LINK_TYPES, linkLabel, safeUrl } from '../lib/links'
 import { STATUSES, statusOf, statusPatch } from '../lib/status'
 import { DeleteButton } from './DeleteButton'
 import { EditDeleteButtons, PieceTitle, PracticeButton } from './PieceParts'
@@ -12,6 +12,7 @@ import { Rating } from './Rating'
 import { TagInput } from './TagInput'
 import { AddToSetlists } from './AddToSetlists'
 import { EditIcon } from './icons'
+import { LinkGroups } from './LinkGroups'
 
 export function PieceCard({ lib, p }: { lib: Library; p: Piece }) {
   const status = statusOf(p)
@@ -77,23 +78,31 @@ export function PieceCard({ lib, p }: { lib: Library; p: Piece }) {
         </div>
       </div>
       <div className="piece-row piece-foot">
-        <div className="links">
-          {sortPieceLinks(p.links ?? []).map((link) => {
+        <div className="piece-link-area">
+          <LinkGroups title={p.title} links={p.links ?? []} renderLink={(link, links) => {
             const href = safeUrl(link.url)
             if (!href) return null
-            const label = linkLabel(link, p.links ?? [])
+            const label = linkLabel(link, links)
+            const backing = isBackingTrack(link)
+            const display = backing ? backingTrackLabel(link, links) : label
+            const destination = backing ? 'Listen' : 'Backing tracks'
             return (
-              <span className={`link-chip ${link.type}`} key={link.url}>
-                <a href={href} target="_blank" rel="noopener noreferrer" title={href}>{LINK_TYPES[link.type].glyph}<span>{label}</span></a>
+              <span className={`link-chip ${link.type}`}>
+                <a href={href} target="_blank" rel="noopener noreferrer" title={label} aria-label={label}>{LINK_TYPES[link.type].glyph}<span>{display}</span></a>
                 <button type="button" className="icon-btn compact link-title-edit" aria-label={`Edit ${label} link title for ${p.title}`}
                   title="Edit link title" onClick={() => {
                     const title = window.prompt('Link title', link.title ?? '')
                     if (title !== null) void lib.setLinkTitle(p, link, title)
                   }}>{EditIcon}</button>
+                <button type="button" className="link-category-edit" aria-label={`Move ${label} to ${destination}`}
+                  title={`Move to ${destination}`} onClick={() => void lib.setLinkKind(p, link, backing ? 'recording' : 'backing')}>
+                  Move
+                </button>
                 <DeleteButton compact label={`Delete ${label} link from ${p.title}`} onClick={() => lib.removeLink(p, link)} />
               </span>
             )
-          })}
+          }} />
+          <div className="links">
           {lib.openLink === p.id ? (
             <input className="link-input" autoFocus type="url" aria-label={`Add link for ${p.title}`} placeholder="Paste a YouTube, Spotify, Instagram or other link"
               onBlur={(e) => void lib.addLink(p, e.target.value)}
@@ -103,6 +112,7 @@ export function PieceCard({ lib, p }: { lib: Library; p: Piece }) {
           )}
           <PracticeButton lib={lib} p={p} long />
           {p.last_practiced && <span className="practiced-text">{practicedText(p.last_practiced)}</span>}
+          </div>
         </div>
         <div className="meters">
           <div className="meter"><span>Difficulty</span><Rating label="Difficulty" glyph="●" value={p.difficulty} onChange={(n) => lib.update(p, { difficulty: n })} /></div>

@@ -20,7 +20,7 @@ describe('shared setlist', () => {
       ? { data: { name: 'Gig', archived: false, entries: [{ id: 'a', title: 'Tune', comment: null }, { id: 'b', title: 'Break', comment: null }] }, error: null }
       : { data: null, error: null })
   })
-  afterEach(() => { cleanup(); vi.restoreAllMocks() })
+  afterEach(() => { cleanup(); vi.restoreAllMocks(); vi.unstubAllGlobals() })
 
   it('offers signed-in visitors a compact way back to their library', async () => {
     const onBackToLibrary = vi.fn()
@@ -122,6 +122,43 @@ describe('shared setlist', () => {
     render(<SharedSetlistPage token="secret" />)
     expect((await screen.findByRole('link', { name: 'My favourite recording' })).getAttribute('href'))
       .toBe('https://open.spotify.com/track/1')
+  })
+
+  it('groups backing tracks separately and respects the owner category', async () => {
+    rpc.mockResolvedValue({ data: { name: 'Gig', archived: false, entries: [{
+      id: 'a', title: 'Tune', comment: null, links: [
+        { type: 'youtube', url: 'https://youtu.be/a', title: 'Backing Track 180 bpm, C, Gypsy' },
+        { type: 'youtube', url: 'https://youtu.be/b', title: 'Backing Track 140 bpm', kind: 'recording' },
+        { type: 'spotify', url: 'https://open.spotify.com/track/1', title: 'Live', kind: 'backing' },
+      ],
+    }] }, error: null })
+    render(<SharedSetlistPage token="secret" />)
+    const listen = await screen.findByRole('group', { name: 'Listen for Tune' })
+    expect(within(listen).getByRole('link', { name: 'Backing Track 140 bpm' })).toBeTruthy()
+    const backing = screen.getByRole('group', { name: 'Backing tracks for Tune' })
+    expect(within(backing).getByRole('link', { name: 'Backing Track 180 bpm, C, Gypsy' }).textContent).toBe('180 bpm · C · Gypsy')
+    expect(within(backing).getByRole('link', { name: 'Live' })).toBeTruthy()
+  })
+
+  it('moves a link to backing tracks when its title is discovered', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: true, json: async () => ({ title: 'Backing Track 120 bpm' }) }))
+    rpc.mockResolvedValue({ data: { name: 'Gig', archived: false, entries: [{
+      id: 'a', title: 'Tune', comment: null, links: [{ type: 'youtube', url: 'https://youtu.be/new-backing' }],
+    }] }, error: null })
+    render(<SharedSetlistPage token="title-discovery" />)
+    const backing = await screen.findByRole('group', { name: 'Backing tracks for Tune' })
+    expect(within(backing).getByRole('link', { name: 'Backing Track 120 bpm' }).textContent).toBe('120 bpm')
+  })
+
+  it('keeps a manually corrected link in Listen when a backing title is discovered', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: true, json: async () => ({ title: 'Backing Track 120 bpm' }) }))
+    rpc.mockResolvedValue({ data: { name: 'Gig', archived: false, entries: [{
+      id: 'a', title: 'Tune', comment: null, links: [{ type: 'youtube', url: 'https://youtu.be/manual-recording', kind: 'recording' }],
+    }] }, error: null })
+    render(<SharedSetlistPage token="manual-discovery" />)
+    const link = await screen.findByRole('link', { name: 'Backing Track 120 bpm' })
+    expect(within(screen.getByRole('group', { name: 'Listen for Tune' })).getByRole('link', { name: 'Backing Track 120 bpm' })).toBe(link)
+    expect(screen.queryByRole('group', { name: 'Backing tracks for Tune' })).toBeNull()
   })
 
   it('shows linked videos in the player for a tune without a score', async () => {
