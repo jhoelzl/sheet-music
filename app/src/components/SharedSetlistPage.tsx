@@ -16,7 +16,7 @@ import { SharedSetlistHistory } from './SharedSetlistHistory'
 import { SetlistPlayer } from './SetlistPlayer'
 import type { PlayerEntry } from './SetlistPlayer'
 import type { Piece, PieceLink, PieceScore } from '../supabase'
-import { MusicIcon, ArrowDownIcon, ArrowUpIcon, DownloadIcon, GripIcon, HistoryIcon, ListIcon, PlayIcon, PlusIcon, ShareIcon } from './icons'
+import { MusicIcon, ArrowDownIcon, ArrowUpIcon, ChevronLeftIcon, DownloadIcon, GripIcon, HistoryIcon, ListIcon, PlayIcon, PlusIcon, ShareIcon } from './icons'
 import { useDragReorder } from '../hooks/useDragReorder'
 
 type Entry = { id: string; title: string; is_placeholder?: boolean; comment: string | null; musical_key: string | null; score_path: string | null; composers?: string[]; links?: PieceLink[] }
@@ -54,7 +54,7 @@ function SharedLink({ link, links, token }: { link: PieceLink; links: PieceLink[
   </span>
 }
 
-export function SharedSetlistPage({ token }: { token: string }) {
+export function SharedSetlistPage({ token, onBackToLibrary }: { token: string; onBackToLibrary?: () => void }) {
   const [list, setList] = useState<SharedList | null>(null)
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
@@ -238,8 +238,11 @@ export function SharedSetlistPage({ token }: { token: string }) {
     <section className="panel shared-setlist">
       <div className="shared-setlist-head">
         <div className="shared-setlist-title">
-          <span className="shared-setlist-badge">{MusicIcon} Shared setlist</span>
-          <h2>{list?.name ?? 'Shared setlist'}</h2>
+          <div className="shared-setlist-eyebrow">
+            <span className="shared-setlist-badge">{MusicIcon} Shared setlist</span>
+            {onBackToLibrary && <button type="button" className="link shared-back" onClick={onBackToLibrary}>{ChevronLeftIcon} Library</button>}
+          </div>
+          <h1>{list?.name ?? 'Shared setlist'}</h1>
           {list && <p className="shared-setlist-meta">
             {tuneCount} {tuneCount === 1 ? 'tune' : 'tunes'}{cueCount > 0 && <> · {cueCount} {cueCount === 1 ? 'break' : 'breaks'}</>}{list.archived && <> · Archived</>}
           </p>}

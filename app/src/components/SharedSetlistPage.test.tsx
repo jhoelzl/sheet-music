@@ -22,6 +22,15 @@ describe('shared setlist', () => {
   })
   afterEach(() => { cleanup(); vi.restoreAllMocks() })
 
+  it('offers signed-in visitors a compact way back to their library', async () => {
+    const onBackToLibrary = vi.fn()
+    const user = userEvent.setup()
+    render(<SharedSetlistPage token="secret" onBackToLibrary={onBackToLibrary} />)
+    expect(await screen.findByRole('heading', { name: 'Gig', level: 1 })).toBeTruthy()
+    await user.click(screen.getByRole('button', { name: 'Library' }))
+    expect(onBackToLibrary).toHaveBeenCalledOnce()
+  })
+
   it('lets a recipient reorder, edit comments and add placeholders', async () => {
     const user = userEvent.setup()
     render(<SharedSetlistPage token="secret" />)

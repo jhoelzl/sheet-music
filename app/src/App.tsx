@@ -203,34 +203,39 @@ export default function App() {
       </button>
     </nav>
   )
+  const syncStatus = session && autoOffline.enabled && autoOffline.status.phase !== 'idle' && (
+    <div className="offline-sync" role={autoOffline.status.phase === 'error' ? 'alert' : 'status'}>
+      {autoOffline.status.phase === 'checking' && 'Checking offline downloads…'}
+      {autoOffline.status.phase === 'downloading' && (
+        <>
+          <span>Downloading for offline · {autoOffline.status.total - autoOffline.status.done} files remaining</span>
+          <progress aria-label="Offline downloads" max={autoOffline.status.total} value={autoOffline.status.done} />
+        </>
+      )}
+      {autoOffline.status.phase === 'error' && <><span>Offline update: {autoOffline.status.message}</span> <button type="button" className="link" onClick={autoOffline.retry}>Retry</button></>}
+    </div>
+  )
   return (
     <div className={`app-shell${isIOS ? ' ios-native' : ''}${isIOS && session ? ' has-navigation' : ''}`}>
-      <header className="site-header">
+      {!sharedToken && <header className="site-header">
         <div className="header-inner">
           <div className="brand"><img className="brand-icon" src={`${import.meta.env.BASE_URL}favicon.svg`} alt="" /><h1>Sheet Music</h1></div>
           {!isIOS && navigation}
           <div className="header-actions">
-            {!sharedToken && <button type="button" className="link" title="Reload the app; unsaved changes will be lost" onClick={() => window.location.reload()}>Reload app</button>}
+            <button type="button" className="link" title="Reload the app; unsaved changes will be lost" onClick={() => window.location.reload()}>Reload app</button>
             {session && <button type="button" className="link" onClick={() => { if (!lessonDirty || window.confirm('Discard unsaved changes?')) void supabase.auth.signOut() }}>Sign out</button>}
           </div>
-          {session && autoOffline.enabled && autoOffline.status.phase !== 'idle' && (
-            <div className="offline-sync" role={autoOffline.status.phase === 'error' ? 'alert' : 'status'}>
-              {autoOffline.status.phase === 'checking' && 'Checking offline downloads…'}
-              {autoOffline.status.phase === 'downloading' && (
-                <>
-                  <span>Downloading for offline · {autoOffline.status.total - autoOffline.status.done} files remaining</span>
-                  <progress aria-label="Offline downloads" max={autoOffline.status.total} value={autoOffline.status.done} />
-                </>
-              )}
-              {autoOffline.status.phase === 'error' && <><span>Offline update: {autoOffline.status.message}</span> <button type="button" className="link" onClick={autoOffline.retry}>Retry</button></>}
-            </div>
-          )}
+          {syncStatus}
         </div>
-      </header>
-      {offline && <div className="offline-banner" role="status">Offline – read-only. Saved setlists can still be played.</div>}
-      <main>
+      </header>}
+      {offline && <div className={`offline-banner${sharedToken ? ' shared-offline-banner' : ''}`} role="status">Offline – read-only. Saved setlists can still be played.</div>}
+      <main className={sharedToken ? `shared-main${offline ? ' shared-main-offline' : ''}` : undefined}>
         {sharedToken ? (
-          <SharedSetlistPage key={sharedToken} token={sharedToken} />
+          <>
+            {syncStatus}
+            <SharedSetlistPage key={sharedToken} token={sharedToken}
+              onBackToLibrary={session && !isIOS ? () => navigate('library') : undefined} />
+          </>
         ) : auth.status === 'loading' ? (
           <div className="auth-wrap"><div className="panel auth-card" role="status">Loading your session…</div></div>
         ) : auth.status === 'error' ? (
