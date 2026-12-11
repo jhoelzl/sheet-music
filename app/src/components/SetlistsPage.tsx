@@ -25,7 +25,7 @@ import { SetlistTuneDetails } from './SetlistTuneDetails'
 import { SetlistTunePicker } from './SetlistTunePicker'
 import { DeleteButton } from './DeleteButton'
 import { ActivityCalendar } from './ActivityCalendar'
-import { ArchiveIcon, CalendarIcon, EditIcon, GripIcon, InfoIcon, PauseIcon, PdfIcon, PlayIcon } from './icons'
+import { ArchiveIcon, CalendarIcon, DownloadIcon, EditIcon, GripIcon, HistoryIcon, InfoIcon, ListIcon, PauseIcon, PdfIcon, PlayIcon } from './icons'
 
 type Setlist = { id: string; name: string; position: number; archived_at: string | null; event_date: string | null; event_time: string | null }
 type SetlistEntry = { id: string; piece_id: string | null; position: number; placeholder: string | null; comment: string | null; score_id: string | null }
@@ -44,8 +44,7 @@ export function SetlistsPage({ lib }: { lib: LibraryData }) {
   const [creating, setCreating] = useState(false)
   const [schedule, setSchedule] = useState<{ date: string; time: string } | null>(null)
   const [showActivity, setShowActivity] = useState(false)
-  const [showHistory, setShowHistory] = useState(false)
-  const [setlistMenuOpen, setSetlistMenuOpen] = useState(false)
+  const [view, setView] = useState<'list' | 'history' | 'export'>('list')
   const [rename, setRename] = useState<string | null>(null)
   const [placeholder, setPlaceholder] = useState('')
   const [error, setError] = useState('')
@@ -148,7 +147,7 @@ export function SetlistsPage({ lib }: { lib: LibraryData }) {
     setSchedule(null)
     setPlaceholder('')
     setOpenDetails(null)
-    setShowHistory(false)
+    setView('list')
     if (setlist.id === selectedId) return
     setLoadedId(null)
     setMembersLoading(true)
@@ -629,45 +628,42 @@ export function SetlistsPage({ lib }: { lib: LibraryData }) {
             }} />
         </div>}
       </section>}
-      <div className={`setlist-layout${setlistMenuOpen ? '' : ' is-collapsed'}`}>
+      <div className="setlist-layout">
         <aside className="setlist-sidebar" aria-label="Your setlists">
           <div className="setlist-sidebar-header">
-            <button type="button" className="setlist-menu-toggle" aria-label="Setlists menu" aria-expanded={setlistMenuOpen}
-              aria-controls="setlist-menu-content" onClick={() => setSetlistMenuOpen((current) => !current)}>
-              <span>Setlists</span>
-              {setlistMenuOpen && activeSetlists.length > 0 && <span className="count">{activeSetlists.length}</span>}
-              <span aria-hidden="true">{setlistMenuOpen ? '‹' : '›'}</span>
-            </button>
-            <button type="button" className="link" hidden={!setlistMenuOpen} aria-expanded={creating} aria-controls={creating ? 'new-setlist-form' : undefined}
-              disabled={loading || loadFailed || busy} onClick={() => setCreating((current) => !current)}>
-              {creating ? 'Close' : 'New setlist'}
-            </button>
-          </div>
-          <div id="setlist-menu-content" hidden={!setlistMenuOpen}>
-            {loading && <p className="muted">Loading setlists…</p>}
-            {!loading && !setlists.length && <p className="muted">Create a setlist to start choosing tunes.</p>}
-            <div className="setlist-tabs">
-              {activeSetlists.map((setlist, index) => setlistRow(setlist, index, true))}
-              {!loading && !activeSetlists.length && archivedSetlists.length > 0 && <p className="muted">No active setlists.</p>}
-            </div>
-            {archivedSetlists.length > 0 && (
-              <div className="setlist-archived-group">
+            <h3 className="setlist-switcher-title">Your setlists{activeSetlists.length > 0 && <span className="count">{activeSetlists.length}</span>}</h3>
+            <div className="setlist-switcher-actions">
+              {archivedSetlists.length > 0 && (
                 <button type="button" className="link setlist-archived-toggle" aria-expanded={showArchived} disabled={busy}
                   onClick={() => setShowArchived((current) => !current)}>{ArchiveIcon} Archived ({archivedSetlists.length})</button>
-                {showArchived && <div className="setlist-tabs">{archivedSetlists.map((setlist, index) => setlistRow(setlist, index, false))}</div>}
-              </div>
-            )}
-            {creating && (
-              <form id="new-setlist-form" className="setlist-create" onSubmit={createSetlist}>
-                <label>Setlist name<input aria-label="Setlist name" placeholder="Friday jam session" value={name} onChange={(event) => setName(event.target.value)} required autoFocus /></label>
-                <div className="setlist-create-schedule">
-                  <label>Date (optional)<input type="date" aria-label="New setlist date" value={newDate} disabled={busy} onChange={(event) => { setNewDate(event.target.value); if (!event.target.value) setNewTime('') }} /></label>
-                  <label>Time (optional)<input type="time" aria-label="New setlist time" value={newTime} disabled={busy || !newDate} onChange={(event) => setNewTime(event.target.value)} /></label>
-                </div>
-                <button type="submit" className="btn primary setlist-create-submit" disabled={busy || loading}>Create setlist</button>
-              </form>
-            )}
+              )}
+              <button type="button" className="btn" aria-expanded={creating} aria-controls={creating ? 'new-setlist-form' : undefined}
+                disabled={loading || loadFailed || busy} onClick={() => setCreating((current) => !current)}>
+                {creating ? 'Close' : 'New setlist'}
+              </button>
+            </div>
           </div>
+          {loading && <p className="muted">Loading setlists…</p>}
+          {!loading && !setlists.length && <p className="muted">Create a setlist to start choosing tunes.</p>}
+          <div className="setlist-tabs">
+            {activeSetlists.map((setlist, index) => setlistRow(setlist, index, true))}
+            {!loading && !activeSetlists.length && archivedSetlists.length > 0 && <p className="muted">No active setlists.</p>}
+          </div>
+          {showArchived && archivedSetlists.length > 0 && (
+            <div className="setlist-archived-group">
+              <div className="setlist-tabs">{archivedSetlists.map((setlist, index) => setlistRow(setlist, index, false))}</div>
+            </div>
+          )}
+          {creating && (
+            <form id="new-setlist-form" className="setlist-create" onSubmit={createSetlist}>
+              <label>Setlist name<input aria-label="Setlist name" placeholder="Friday jam session" value={name} onChange={(event) => setName(event.target.value)} required autoFocus /></label>
+              <div className="setlist-create-schedule">
+                <label>Date (optional)<input type="date" aria-label="New setlist date" value={newDate} disabled={busy} onChange={(event) => { setNewDate(event.target.value); if (!event.target.value) setNewTime('') }} /></label>
+                <label>Time (optional)<input type="time" aria-label="New setlist time" value={newTime} disabled={busy || !newDate} onChange={(event) => setNewTime(event.target.value)} /></label>
+              </div>
+              <button type="submit" className="btn primary setlist-create-submit" disabled={busy || loading}>Create setlist</button>
+            </form>
+          )}
         </aside>
         <section className="setlist-editor" aria-label="Setlist contents">
           {!selected ? (
@@ -718,26 +714,12 @@ export function SetlistsPage({ lib }: { lib: LibraryData }) {
                 <div className="setlist-heading-actions">
                   <button type="button" className="btn primary setlist-play-btn" disabled={!entriesReady || !orderedRows.length} onClick={() => setPlaying(true)}>{PlayIcon} Play</button>
                   <SetlistSharing key={selected.id} setlistId={selected.id} />
-                  <button type="button" className="link" aria-expanded={showHistory}
-                    onClick={() => setShowHistory((current) => !current)}>{showHistory ? 'Hide history' : 'History'}</button>
-                  <button type="button" className="link" disabled={!entriesReady || exporting} onClick={() => void exportSetlist('pdf')}>Export PDF</button>
-                  <button type="button" className="link" disabled={!entriesReady || exporting} onClick={() => void exportSetlist('markdown')}>Export Markdown</button>
-                  <button type="button" className="link" disabled={!entriesReady || exporting} onClick={() => void exportScores()}>Export scores (ZIP)</button>
-                  <button type="button" className="link" disabled={!entriesReady || Boolean(offlineProgress) || isOffline()} onClick={() => void saveOffline()}>
-                    {offlineProgress ? `Saving offline ${offlineProgress.done}/${offlineProgress.total}…` : offlinePin ? (offlineMissing ? 'Update offline copy' : 'Refresh offline copy') : 'Save for offline'}
-                  </button>
-                  {offlinePin && !offlineProgress && <button type="button" className="link" onClick={() => void removeOffline()}>Remove offline copy</button>}
                   <button type="button" className="link" disabled={busy} onClick={() => duplicateSetlist(selected)}>Duplicate</button>
                   {isArchived
                     ? <button type="button" className="link" disabled={busy} onClick={() => setArchived(selected, false)}>Restore</button>
                     : <button type="button" className="link" disabled={busy} onClick={() => setArchived(selected, true)}>Archive</button>}
                   <DeleteButton label="Delete setlist" disabled={busy} onClick={() => removeSetlist(selected)} />
                 </div>
-                {showHistory && <section aria-label="Setlist history">
-                  <h4>History</h4>
-                  <SharedSetlistHistory key={selected.id} setlistId={selected.id} disabled={busy || isOffline()}
-                    onRestored={refreshAfterRestore} />
-                </section>}
               </div>
               {offlinePin && !offlineProgress && (
                 <p className="setlist-offline-note" role="status">
@@ -745,6 +727,34 @@ export function SetlistsPage({ lib }: { lib: LibraryData }) {
                 </p>
               )}
               {isArchived && <p className="setlist-archived-note" role="status">Archived setlists are read-only. Restore this one to change its tunes.</p>}
+              <div className="setlist-views" role="tablist" aria-label="Setlist sections">
+                <button type="button" role="tab" aria-selected={view === 'list'} onClick={() => setView('list')}>{ListIcon}<span>Setlist</span></button>
+                <button type="button" role="tab" aria-selected={view === 'history'} onClick={() => setView('history')}>{HistoryIcon}<span>History</span></button>
+                <button type="button" role="tab" aria-selected={view === 'export'} onClick={() => setView('export')}>{DownloadIcon}<span>Export</span></button>
+              </div>
+              {view === 'history' && <section aria-label="Setlist history">
+                <SharedSetlistHistory key={selected.id} setlistId={selected.id} disabled={busy || isOffline()}
+                  onRestored={refreshAfterRestore} />
+              </section>}
+              {view === 'export' && <div className="setlist-export-actions">
+                <button type="button" className="btn setlist-export-btn" disabled={!entriesReady || exporting} onClick={() => void exportSetlist('pdf')}>
+                  <strong>Export PDF</strong><span>Printable setlist with notes</span>
+                </button>
+                <button type="button" className="btn setlist-export-btn" disabled={!entriesReady || exporting} onClick={() => void exportSetlist('markdown')}>
+                  <strong>Export Markdown</strong><span>Plain text setlist with notes</span>
+                </button>
+                <button type="button" className="btn setlist-export-btn" disabled={!entriesReady || exporting} onClick={() => void exportScores()}>
+                  <strong>Export scores (ZIP)</strong><span>All selected scores, in setlist order</span>
+                </button>
+                <button type="button" className="btn setlist-export-btn" disabled={!entriesReady || Boolean(offlineProgress) || isOffline()} onClick={() => void saveOffline()}>
+                  <strong>{offlineProgress ? `Saving offline ${offlineProgress.done}/${offlineProgress.total}…` : offlinePin ? (offlineMissing ? 'Update offline copy' : 'Refresh offline copy') : 'Save for offline'}</strong>
+                  <span>Keep the scores available without a connection</span>
+                </button>
+                {offlinePin && !offlineProgress && <button type="button" className="btn setlist-export-btn" onClick={() => void removeOffline()}>
+                  <strong>Remove offline copy</strong><span>Free up storage on this device</span>
+                </button>}
+              </div>}
+              {view === 'list' && <>
               {membersLoading && <p className="muted">Loading entries…</p>}
               {orderedRows.length === 0 && !membersLoading && (
                 <div className="setlist-empty-cue">
@@ -845,6 +855,7 @@ export function SetlistsPage({ lib }: { lib: LibraryData }) {
                   </div>
                 </form>
               </div>
+              </>}
             </>
           )}
         </section>
