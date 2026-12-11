@@ -58,6 +58,27 @@ describe('shared setlist', () => {
     expect(within(entries[1]).queryByText('G major')).toBeNull()
   })
 
+  it('shows all composers for a tune and uses icon-only actions with accessible names', async () => {
+    rpc.mockImplementation(async (name: string) => name === 'sm_shared_setlist'
+      ? { data: { name: 'Gig', archived: false, entries: [
+        { id: 'a', title: 'Tune', comment: null, is_placeholder: false, score_path: 'private/score.pdf',
+          composers: ['First Composer', 'Second Composer'] },
+        { id: 'b', title: 'Break', comment: null, is_placeholder: true, score_path: null, composers: [] },
+      ] }, error: null }
+      : { data: null, error: null })
+    download.mockResolvedValue({ data: new Blob(['%PDF']), error: null })
+    render(<SharedSetlistPage token="secret" />)
+    const composerNames = await screen.findByText('First Composer, Second Composer')
+    const row = composerNames.closest('li')!
+    const downloadButton = within(row).getByRole('button', { name: 'Download score for Tune' })
+    const removeButton = within(row).getByRole('button', { name: 'Remove Tune' })
+    expect(downloadButton.textContent).toBe('')
+    expect(downloadButton.querySelector('svg')).toBeTruthy()
+    expect(removeButton.textContent).toBe('')
+    expect(removeButton.querySelector('svg')).toBeTruthy()
+    expect(within(screen.getByText('Break').closest('li')!).queryByText(/Composer/)).toBeNull()
+  })
+
   it('shows safe links for the corresponding tune, including multiple links of one type', async () => {
     rpc.mockImplementation(async (name: string) => name === 'sm_shared_setlist'
       ? { data: { name: 'Gig', archived: false, entries: [
@@ -106,10 +127,10 @@ describe('shared setlist', () => {
       { id: 'b', title: 'Break', comment: null, score_path: null },
     ] }, error: null })
     render(<SharedSetlistPage token="secret" />)
-    await user.click(await screen.findByRole('button', { name: 'Download Score' }))
+    await user.click(await screen.findByRole('button', { name: 'Download score for Tune' }))
     expect(download).toHaveBeenCalledWith('private/score.pdf')
     expect(exportFile).toHaveBeenCalledWith(data, 'Tune.jpg')
-    expect(screen.getAllByRole('button', { name: 'Download Score' })).toHaveLength(1)
+    expect(screen.getAllByRole('button', { name: 'Download score for Tune' })).toHaveLength(1)
   })
 
   it('shows a download failure', async () => {
@@ -119,7 +140,7 @@ describe('shared setlist', () => {
       { id: 'a', title: 'Tune', comment: null, score_path: 'private/score.pdf' },
     ] }, error: null })
     render(<SharedSetlistPage token="secret" />)
-    await user.click(await screen.findByRole('button', { name: 'Download Score' }))
+    await user.click(await screen.findByRole('button', { name: 'Download score for Tune' }))
     expect((await screen.findByRole('alert')).textContent).toContain('Access denied')
   })
 
@@ -183,7 +204,7 @@ describe('shared setlist', () => {
   it('exports the setlist as Markdown', async () => {
     const user = userEvent.setup()
     rpc.mockImplementation(async (name: string) => name === 'sm_shared_setlist'
-      ? { data: { name: 'Gig', archived: false, entries: [{ id: 'a', title: 'Tune', comment: 'Solo', musical_key: 'C major' }] }, error: null }
+      ? { data: { name: 'Gig', archived: false, entries: [{ id: 'a', title: 'Tune', comment: 'Solo', musical_key: 'C major', composers: ['A', 'B'] }] }, error: null }
       : { data: null, error: null })
     render(<SharedSetlistPage token="secret" />)
     await user.click(await screen.findByRole('tab', { name: 'Export' }))
@@ -192,6 +213,7 @@ describe('shared setlist', () => {
     const text = await (exportFile.mock.calls[0][0] as Blob).text()
     expect(text).toContain('## 1. Tune')
     expect(text).toContain('C major')
+    expect(text).toContain('A, B')
     expect(text).toContain('> Solo')
   })
 
