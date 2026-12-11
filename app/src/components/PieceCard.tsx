@@ -1,7 +1,7 @@
 import type { Piece } from '../supabase'
 import type { Library } from '../hooks/useLibrary'
 import { practicedText } from '../lib/dates'
-import { LINK_TYPES, linkLabel, safeUrl } from '../lib/links'
+import { LINK_TYPES, linkLabel, safeUrl, sortPieceLinks } from '../lib/links'
 import { STATUSES, statusOf, statusPatch } from '../lib/status'
 import { DeleteButton } from './DeleteButton'
 import { EditDeleteButtons, PieceTitle, PracticeButton } from './PieceParts'
@@ -66,7 +66,7 @@ export function PieceCard({ lib, p }: { lib: Library; p: Piece }) {
       </div>
       <div className="piece-row piece-foot">
         <div className="links">
-          {(p.links ?? []).map((link) => {
+          {sortPieceLinks(p.links ?? []).map((link) => {
             const href = safeUrl(link.url)
             if (!href) return null
             const label = linkLabel(link, p.links ?? [])

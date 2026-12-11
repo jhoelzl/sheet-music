@@ -84,8 +84,8 @@ describe('shared setlist', () => {
       ? { data: { name: 'Gig', archived: false, entries: [
         { id: 'a', title: 'Tune', comment: null, is_placeholder: false, score_path: null, links: [
           { type: 'youtube', url: 'https://youtu.be/abcdefghijk' },
-          { type: 'youtube', url: 'https://youtube.com/watch?v=abcdefghijk' },
           { type: 'spotify', url: 'https://open.spotify.com/track/1' },
+          { type: 'youtube', url: 'https://youtube.com/watch?v=abcdefghijk' },
           { type: 'other', url: 'https://example.com/song' },
           { type: 'other', url: 'javascript:alert(1)' },
         ] },
@@ -101,6 +101,7 @@ describe('shared setlist', () => {
     expect(spotify.getAttribute('rel')).toBe('noopener noreferrer')
     expect(within(links).getByRole('link', { name: 'example.com' })).toBeTruthy()
     expect(within(links).getAllByRole('link')).toHaveLength(4)
+    expect(within(links).getAllByRole('link').map((link) => link.textContent)).toEqual(['YouTube 1', 'YouTube 2', 'Spotify', 'example.com'])
     expect(screen.queryByLabelText('Links for Break')).toBeNull()
   })
 

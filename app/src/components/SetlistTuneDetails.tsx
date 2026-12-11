@@ -2,7 +2,7 @@ import type { Piece } from '../supabase'
 import { practicedText } from '../lib/dates'
 import { INSTRUMENTS } from '../lib/instruments'
 import { keysOf, scoresOf } from '../hooks/useLibrary'
-import { LINK_TYPES, linkLabel, safeUrl } from '../lib/links'
+import { LINK_TYPES, linkLabel, safeUrl, sortPieceLinks } from '../lib/links'
 import { STATUSES, statusOf } from '../lib/status'
 import { PdfIcon } from './icons'
 
@@ -16,7 +16,7 @@ export function SetlistTuneDetails({ piece, composerNamesOf, onOpenPdf }: {
   const instruments = INSTRUMENTS.filter((item) => piece.instruments.includes(item.value)).map((item) => item.label)
   const keys = keysOf(piece)
   const scores = scoresOf(piece)
-  const links = (piece.links ?? []).flatMap((link) => {
+  const links = sortPieceLinks(piece.links ?? []).flatMap((link) => {
     const href = safeUrl(link.url)
     return href ? [{ href, label: linkLabel(link, piece.links ?? []), type: link.type }] : []
   })

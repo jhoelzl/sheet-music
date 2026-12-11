@@ -224,6 +224,27 @@ describe('focused library', () => {
 
   afterEach(() => { cleanup(); vi.useRealTimers(); vi.clearAllMocks(); vi.unstubAllGlobals(); localStorage.clear() })
 
+  it('groups tune links by provider while retaining their numbering and delete targets', async () => {
+    mocks.pieces[0].links = [
+      { type: 'spotify', url: 'https://open.spotify.com/track/1' },
+      { type: 'youtube', url: 'https://youtu.be/first' },
+      { type: 'spotify', url: 'https://open.spotify.com/track/2' },
+      { type: 'youtube', url: 'https://youtu.be/second' },
+      { type: 'other', url: 'https://example.com/song' },
+    ]
+    const user = userEvent.setup()
+    render(<TestLibrary />)
+    await user.click(await screen.findByText('Romance', { selector: 'summary strong' }))
+    const card = screen.getByLabelText('Progress for Romance').closest('article')!
+    const chips = Array.from(card.querySelectorAll('.link-chip a'))
+    expect(chips.map((link) => link.textContent)).toEqual(['YouTube 1', 'YouTube 2', 'Spotify 1', 'Spotify 2', 'example.com'])
+    expect(chips.map((link) => link.getAttribute('href'))).toEqual([
+      'https://youtu.be/first', 'https://youtu.be/second', 'https://open.spotify.com/track/1',
+      'https://open.spotify.com/track/2', 'https://example.com/song',
+    ])
+    expect(within(card).getByRole('button', { name: 'Delete Spotify 2 link from Romance' })).toBeTruthy()
+  })
+
   it('uses score id to break ties in score position', async () => {
     mocks.scores = [
       { id: 'b', piece_id: 'p1', pdf_path: 'b.pdf', musical_key: 'G', tags: [], position: 0 },
