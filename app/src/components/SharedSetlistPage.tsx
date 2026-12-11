@@ -15,7 +15,7 @@ import { SharedSetlistHistory } from './SharedSetlistHistory'
 import { SetlistPlayer } from './SetlistPlayer'
 import type { PlayerEntry } from './SetlistPlayer'
 import type { Piece, PieceLink, PieceScore } from '../supabase'
-import { DownloadIcon, GripIcon, PlayIcon } from './icons'
+import { MusicIcon, ArrowDownIcon, ArrowUpIcon, DownloadIcon, GripIcon, HistoryIcon, ListIcon, PlayIcon, PlusIcon, ShareIcon } from './icons'
 import { useDragReorder } from '../hooks/useDragReorder'
 
 type Entry = { id: string; title: string; is_placeholder?: boolean; comment: string | null; musical_key: string | null; score_path: string | null; composers?: string[]; links?: PieceLink[] }
@@ -182,6 +182,13 @@ export function SharedSetlistPage({ token }: { token: string }) {
     } finally { setDownloading(null) }
   }
 
+  const tuneCount = (list?.entries ?? []).filter((entry) => !entry.is_placeholder).length
+  const tuneNumbers = (list?.entries ?? []).reduce<number[]>((numbers, entry) => {
+    numbers.push(entry.is_placeholder ? 0 : (numbers.filter(Boolean).length + 1))
+    return numbers
+  }, [])
+  const cueCount = (list?.entries.length ?? 0) - tuneCount
+
   const playerEntries: PlayerEntry[] = (list?.entries ?? []).map((entry) => {
     const score: PieceScore | null = entry.score_path ? {
       id: entry.id, piece_id: entry.id, pdf_path: entry.score_path, pdf_pages: null, musical_key: entry.musical_key,
@@ -197,19 +204,24 @@ export function SharedSetlistPage({ token }: { token: string }) {
   return (
     <section className="panel shared-setlist">
       <div className="shared-setlist-head">
-        <h2>{list?.name ?? 'Shared setlist'}</h2>
-        {list && <button type="button" className="btn primary" disabled={!list.entries.length} onClick={() => setPlaying(true)}>{PlayIcon} Play</button>}
+        <div className="shared-setlist-title">
+          <span className="shared-setlist-badge">{MusicIcon} Shared setlist</span>
+          <h2>{list?.name ?? 'Shared setlist'}</h2>
+          {list && <p className="shared-setlist-meta">
+            {tuneCount} {tuneCount === 1 ? 'tune' : 'tunes'}{cueCount > 0 && <> · {cueCount} {cueCount === 1 ? 'break' : 'breaks'}</>}{list.archived && <> · Archived</>}
+          </p>}
+        </div>
+        {list && <button type="button" className="btn primary shared-play" disabled={!list.entries.length} onClick={() => setPlaying(true)}>{PlayIcon} Play</button>}
       </div>
-      <p>Shared setlist</p>
       {error && <div className="error" role="alert">{error}</div>}
       {!list && !error && <p role="status">Loading shared setlist…</p>}
       {list && <>
         {savedAt && <p role="status">Offline – showing the copy saved {new Date(savedAt).toLocaleString()}. Changes need a connection.</p>}
         <div className="shared-tabs" role="tablist">
-          <button type="button" role="tab" aria-selected={view === 'list'} onClick={() => setView('list')}>Setlist</button>
-          <button type="button" role="tab" aria-selected={view === 'history'} disabled={savedAt !== null} onClick={() => setView('history')}>History</button>
-          <button type="button" role="tab" aria-selected={view === 'export'} onClick={() => setView('export')}>Export</button>
-          <button type="button" role="tab" aria-selected={view === 'share'} onClick={() => setView('share')}>Share</button>
+          <button type="button" role="tab" aria-selected={view === 'list'} onClick={() => setView('list')}>{ListIcon}<span>Setlist</span></button>
+          <button type="button" role="tab" aria-selected={view === 'history'} disabled={savedAt !== null} onClick={() => setView('history')}>{HistoryIcon}<span>History</span></button>
+          <button type="button" role="tab" aria-selected={view === 'export'} onClick={() => setView('export')}>{DownloadIcon}<span>Export</span></button>
+          <button type="button" role="tab" aria-selected={view === 'share'} onClick={() => setView('share')}>{ShareIcon}<span>Share</span></button>
         </div>
         {changedNotice && (
           <p className="shared-setlist-changed" role="status">
@@ -246,33 +258,39 @@ export function SharedSetlistPage({ token }: { token: string }) {
         <ol className="shared-setlist-entries" ref={listRef}>
           {list.entries.map((entry, index) => (
             <li key={entry.id} className={[dragging.draggingRow === index ? 'dragging' : '', entry.is_placeholder ? 'cue' : ''].filter(Boolean).join(' ') || undefined} style={dragging.rowStyle(index)}>
-              <button type="button" className="setlist-drag-handle" aria-label={`Reorder ${entry.title}`} disabled={!reorderable}
-                aria-keyshortcuts="ArrowUp ArrowDown" title="Drag or use arrow keys to reorder"
-                onKeyDown={(event) => {
-                  if (event.key !== 'ArrowUp' && event.key !== 'ArrowDown') return
-                  event.preventDefault()
-                  const target = index + (event.key === 'ArrowUp' ? -1 : 1)
-                  if (target >= 0 && target < list.entries.length) moveByKey(index, target - index)
-                }} {...dragging.handleProps(index)}>{GripIcon}</button>
-              {entry.is_placeholder && <span className="setlist-marker" aria-hidden="true">{PauseIcon}</span>}
-              <strong>{entry.title}</strong>{' '}
-              {entry.composers && entry.composers.length > 0 && <span className="shared-tune-composers">{entry.composers.join(', ')}</span>}{' '}
-              {entry.is_placeholder && <button type="button" className="link" aria-label={`Rename ${entry.title}`} disabled={busy || list.archived}
-                onClick={() => {
-                  const value = window.prompt('Rename placeholder', entry.title)?.trim()
-                  if (value && value !== entry.title) void edit({ action: 'rename', entry_id: entry.id, value })
-                }}>Rename</button>}{' '}
-              {entry.musical_key && <span>{entry.musical_key}</span>}{' '}
-              {entry.score_path && <button type="button" className="icon-btn shared-download" disabled={downloading !== null}
-                aria-label={downloading === entry.id ? `Downloading score for ${entry.title}` : `Download score for ${entry.title}`}
-                title={downloading === entry.id ? 'Downloading score…' : 'Download score'}
-                onClick={() => void download(entry)}>{DownloadIcon}</button>}{' '}
-              <button type="button" className="link" aria-label={`Move ${entry.title} up`} disabled={busy || list.archived || index === 0}
-                onClick={() => void edit({ action: 'swap', entry_id: entry.id, other_id: list.entries[index - 1].id })}>↑</button>
-              <button type="button" className="link" aria-label={`Move ${entry.title} down`} disabled={busy || list.archived || index === list.entries.length - 1}
-                onClick={() => void edit({ action: 'swap', entry_id: entry.id, other_id: list.entries[index + 1].id })}>↓</button>
-              <DeleteButton label={`Remove ${entry.title}`} title="Remove from setlist" disabled={busy || list.archived}
-                onClick={() => { if (window.confirm(`Remove "${entry.title}" from the setlist? You can undo this in History.`)) void edit({ action: 'remove', entry_id: entry.id }) }} />
+              <div className="shared-tune-head">
+                <button type="button" className="setlist-drag-handle" aria-label={`Reorder ${entry.title}`} disabled={!reorderable}
+                  aria-keyshortcuts="ArrowUp ArrowDown" title="Drag or use arrow keys to reorder"
+                  onKeyDown={(event) => {
+                    if (event.key !== 'ArrowUp' && event.key !== 'ArrowDown') return
+                    event.preventDefault()
+                    const target = index + (event.key === 'ArrowUp' ? -1 : 1)
+                    if (target >= 0 && target < list.entries.length) moveByKey(index, target - index)
+                  }} {...dragging.handleProps(index)}>{GripIcon}</button>
+                <span className="shared-tune-num" aria-hidden="true">{entry.is_placeholder ? PauseIcon : tuneNumbers[index]}</span>
+                <div className="shared-tune-main">
+                  <strong className="shared-tune-title">{entry.title}</strong>
+                  {entry.composers && entry.composers.length > 0 && <span className="shared-tune-composers">{entry.composers.join(', ')}</span>}
+                </div>
+                {entry.musical_key && <span className="shared-tune-key">{entry.musical_key}</span>}
+                <div className="shared-tune-actions">
+                  {entry.is_placeholder && <button type="button" className="link" aria-label={`Rename ${entry.title}`} disabled={busy || list.archived}
+                    onClick={() => {
+                      const value = window.prompt('Rename placeholder', entry.title)?.trim()
+                      if (value && value !== entry.title) void edit({ action: 'rename', entry_id: entry.id, value })
+                    }}>Rename</button>}
+                  {entry.score_path && <button type="button" className="icon-btn shared-download" disabled={downloading !== null}
+                    aria-label={downloading === entry.id ? `Downloading score for ${entry.title}` : `Download score for ${entry.title}`}
+                    title={downloading === entry.id ? 'Downloading score…' : 'Download score'}
+                    onClick={() => void download(entry)}>{DownloadIcon}</button>}
+                  <button type="button" className="icon-btn shared-move" aria-label={`Move ${entry.title} up`} title="Move up" disabled={busy || list.archived || index === 0}
+                    onClick={() => void edit({ action: 'swap', entry_id: entry.id, other_id: list.entries[index - 1].id })}>{ArrowUpIcon}</button>
+                  <button type="button" className="icon-btn shared-move" aria-label={`Move ${entry.title} down`} title="Move down" disabled={busy || list.archived || index === list.entries.length - 1}
+                    onClick={() => void edit({ action: 'swap', entry_id: entry.id, other_id: list.entries[index + 1].id })}>{ArrowDownIcon}</button>
+                  <DeleteButton label={`Remove ${entry.title}`} title="Remove from setlist" disabled={busy || list.archived}
+                    onClick={() => { if (window.confirm(`Remove "${entry.title}" from the setlist? You can undo this in History.`)) void edit({ action: 'remove', entry_id: entry.id }) }} />
+                </div>
+              </div>
               {(entry.links ?? []).length > 0 && <div className="links shared-tune-links" aria-label={`Links for ${entry.title}`}>
                 {(entry.links ?? []).map((link, linkIndex) => {
                   const href = safeUrl(link.url)
@@ -282,16 +300,16 @@ export function SharedSetlistPage({ token }: { token: string }) {
                   </span>
                 })}
               </div>}
-              <SetlistComment title={entry.title} comment={entry.comment} disabled={busy || list.archived}
+              <SetlistComment className="shared-tune-note" title={entry.title} comment={entry.comment} disabled={busy || list.archived}
                 onSave={(value) => void edit({ action: 'comment', entry_id: entry.id, value })} />
             </li>
           ))}
         </ol>
-        <form onSubmit={addPlaceholder}>
-          <label>Placeholder<input value={placeholder} onChange={(event) => setPlaceholder(event.target.value)} /></label>{' '}
-          <button type="submit" className="btn" disabled={busy || list.archived || !placeholder.trim()}>Add placeholder</button>
+        <form className="shared-add-cue" onSubmit={addPlaceholder}>
+          <label>Placeholder<input placeholder="Break, announcement, encore…" value={placeholder} onChange={(event) => setPlaceholder(event.target.value)} /></label>
+          <button type="submit" className="btn" disabled={busy || list.archived || !placeholder.trim()}>{PlusIcon} Add placeholder</button>
         </form>
-        <button type="button" className="link" disabled={busy} onClick={() => void load()}>Refresh</button>
+        <button type="button" className="link shared-refresh" disabled={busy} onClick={() => void load()}>Refresh</button>
         </>}
       </>}
       {playing && list && (

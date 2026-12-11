@@ -727,21 +727,6 @@ button.tag:hover, button.tag.on { border-color: var(--accent-strong); background
 .setlist-sharing.is-open { flex-basis: 100%; max-width: 100%; }
 .setlist-sharing p { color: var(--muted); font-size: 13px; }
 .setlist-sharing label { display: block; margin-bottom: 8px; }
-.shared-setlist { display: block; max-width: 800px; margin-inline: auto; }
-.shared-setlist-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-.shared-setlist-head h2 { margin: 0; }
-.shared-setlist-entries { padding-left: 24px; }
-.shared-setlist-entries > li { padding: 8px 0; position: relative; background: var(--surface, #fff); }
-.shared-setlist-entries > li:not(.dragging) { transition: transform .15s; }
-.shared-setlist-entries > li.dragging { z-index: 2; box-shadow: 0 12px 28px rgba(0, 0, 0, .12); }
-.shared-setlist-entries .setlist-drag-handle { vertical-align: middle; }
-.shared-tune-composers { color: var(--muted); font-size: 13px; margin-left: 6px; }
-.shared-setlist-entries .shared-download { width: 36px; height: 36px; vertical-align: middle; }
-.shared-setlist-entries .shared-download:hover { color: var(--accent); background: var(--accent-soft); }
-.shared-setlist-entries .delete-btn { vertical-align: middle; }
-.shared-tune-links { margin: 8px 0; }
-.shared-setlist form { display: flex; align-items: flex-end; gap: 8px; flex-wrap: wrap; }
-.shared-setlist form label { flex: 1 1 200px; }
 .setlist-play-btn { display: inline-flex; align-items: center; gap: 8px; padding: 8px 18px; font-size: 14px; font-weight: 700; }
 .setlist-rename { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .setlist-rename input { font-size: 18px; font-weight: 600; padding: 6px 12px; width: min(320px, 100%); }
@@ -897,9 +882,6 @@ button.tag:hover, button.tag.on { border-color: var(--accent-strong); background
 .offline-badge { display: inline-flex; vertical-align: middle; color: #22a060; }
 .offline-storage-details { font-size: 0.8rem; overflow-wrap: anywhere; }
 .offline-storage-details summary { cursor: pointer; }
-.shared-tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--border, #ddd); margin: 12px 0; }
-.shared-tabs button { background: none; border: 0; border-bottom: 2px solid transparent; padding: 8px 12px; font: inherit; cursor: pointer; }
-.shared-tabs button[aria-selected="true"] { border-bottom-color: currentColor; font-weight: 600; }
 .shared-history ul { list-style: none; padding: 0; margin: 0; }
 .shared-history li { display: grid; gap: 2px; padding: 10px 0; border-bottom: 1px solid var(--border, #ddd); }
 .shared-history .history-title { margin: 0; }
@@ -920,6 +902,60 @@ button.tag:hover, button.tag.on { border-color: var(--accent-strong); background
 .shared-export-btn strong { font-size: 16px; }
 .shared-export-btn span { font-size: 13px; color: var(--muted); }
 
-.shared-setlist-entries > li.cue { background: var(--subtle); border-left: 3px dashed var(--line-strong); padding-left: 8px; }
-.shared-setlist-entries > li.cue strong { font-style: italic; font-weight: 500; }
-.shared-setlist-entries .setlist-marker { display: inline-grid; vertical-align: middle; flex: none; width: 24px; height: 24px; }
+
+/* Shared setlist */
+.shared-setlist { display: block; max-width: 820px; margin-inline: auto; padding: clamp(14px, 3vw, 28px); }
+.shared-setlist-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; padding: clamp(16px, 3vw, 24px); margin-bottom: 16px; border-radius: 16px; color: var(--text); background: linear-gradient(135deg, var(--accent-soft), color-mix(in srgb, var(--accent) 22%, var(--surface))); border: 1px solid var(--accent-line); }
+.shared-setlist-title { min-width: 0; }
+.shared-setlist-badge { display: inline-flex; align-items: center; gap: 6px; font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--accent-strong); }
+.shared-setlist-head h2 { margin: 6px 0 4px; font-size: clamp(24px, 5vw, 34px); line-height: 1.15; overflow-wrap: anywhere; }
+.shared-setlist-meta { margin: 0; font-size: 13px; color: var(--muted); }
+.shared-play { flex: none; height: 48px; padding: 0 24px; border-radius: 99px; font-size: 16px; box-shadow: 0 6px 16px color-mix(in srgb, var(--accent) 35%, transparent); }
+.shared-tabs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; padding: 4px; margin: 0 0 16px; background: var(--sunken); border-radius: 12px; }
+.shared-tabs button { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 40px; padding: 0 8px; font: inherit; font-size: 14px; color: var(--muted); background: none; border: 0; border-radius: 9px; cursor: pointer; }
+.shared-tabs button svg { width: 16px; height: 16px; flex: none; }
+.shared-tabs button[aria-selected="true"] { color: var(--accent-strong); background: var(--surface); font-weight: 600; box-shadow: 0 1px 3px rgba(0, 0, 0, .1); }
+.shared-tabs button:disabled { opacity: .45; cursor: default; }
+.shared-setlist-entries { list-style: none; padding: 0; margin: 0 0 16px; display: grid; gap: 14px; }
+.shared-setlist-entries > li { position: relative; display: grid; gap: 10px; padding: 12px 14px 14px; background: var(--surface); border: 1px solid var(--line); border-left: 4px solid var(--accent); border-radius: 14px; box-shadow: 0 1px 2px rgba(0, 0, 0, .04); }
+.shared-setlist-entries > li:not(.dragging) { transition: transform .15s; }
+.shared-setlist-entries > li.dragging { z-index: 2; box-shadow: 0 12px 28px rgba(0, 0, 0, .18); }
+.shared-setlist-entries > li.cue { background: var(--subtle); border-left: 4px dashed var(--line-strong); }
+.shared-setlist-entries > li.cue .shared-tune-title { font-style: italic; font-weight: 500; color: var(--muted); }
+.shared-tune-head { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.shared-tune-head .setlist-drag-handle { width: 24px; margin-left: -6px; }
+.shared-tune-num { flex: none; display: grid; place-items: center; width: 32px; height: 32px; font-size: 15px; font-weight: 700; color: #fff; background: var(--accent); border-radius: 50%; }
+.shared-tune-num svg { width: 16px; height: 16px; }
+.cue .shared-tune-num { color: var(--muted); background: var(--sunken); }
+.shared-tune-main { flex: 1; min-width: 0; display: grid; gap: 2px; }
+.shared-tune-title { font-size: 18px; line-height: 1.25; overflow-wrap: anywhere; }
+.shared-tune-composers { font-size: 13px; color: var(--muted); overflow-wrap: anywhere; }
+.shared-tune-key { flex: none; padding: 3px 10px; font-size: 12px; font-weight: 600; white-space: nowrap; color: var(--accent-strong); background: var(--accent-soft); border-radius: 99px; }
+.shared-tune-actions { flex: none; display: flex; align-items: center; gap: 2px; }
+.shared-tune-actions .icon-btn { width: 36px; height: 36px; }
+.shared-tune-actions .icon-btn svg { width: 18px; height: 18px; }
+.shared-tune-actions .shared-download:hover, .shared-tune-actions .shared-move:hover:not(:disabled) { color: var(--accent); background: var(--accent-soft); }
+.shared-tune-actions .shared-move:disabled { opacity: .3; }
+.shared-tune-links { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding-left: 74px; }
+.shared-setlist-entries .setlist-comment-view, .shared-setlist-entries .setlist-comment { margin: 0 0 0 74px; width: calc(100% - 74px); box-sizing: border-box; }
+.shared-setlist-entries .setlist-comment-view { padding: 10px 14px; font-size: 14px; background: var(--subtle); border: 0; border-left: 3px solid var(--accent-line); border-radius: 4px 10px 10px 4px; }
+.shared-setlist-entries .setlist-comment-md { color: var(--text); }
+.shared-setlist-entries .setlist-comment-add { margin: 0 0 0 74px; padding: 4px 10px; font-size: 12px; background: var(--sunken); border-radius: 99px; }
+.shared-add-cue { display: flex; align-items: flex-end; gap: 8px; flex-wrap: wrap; padding: 12px; background: var(--subtle); border: 1px dashed var(--line-strong); border-radius: 14px; }
+.shared-add-cue label { flex: 1 1 200px; }
+.shared-refresh { margin-top: 12px; }
+@media (max-width: 640px) {
+  .shared-setlist-head { flex-direction: column; align-items: stretch; }
+  .shared-play { width: 100%; justify-content: center; }
+  .shared-tabs button span { display: none; }
+  .shared-tabs button { min-height: 44px; }
+  .shared-tune-head { flex-wrap: wrap; row-gap: 6px; }
+  .shared-tune-main { flex-basis: calc(100% - 140px); }
+  .shared-tune-actions { flex-basis: 100%; justify-content: flex-end; border-top: 1px solid var(--line); padding-top: 6px; margin-top: 2px; }
+  .shared-tune-key { order: 3; }
+  .shared-tune-links, .shared-setlist-entries .setlist-comment-view, .shared-setlist-entries .setlist-comment, .shared-setlist-entries .setlist-comment-add { margin-left: 0; padding-left: 0; }
+  .shared-setlist-entries .setlist-comment-view { padding: 10px 12px; width: 100%; }
+  .shared-setlist-entries .setlist-comment { width: 100%; }
+  .shared-setlist-entries .setlist-comment-add { padding: 4px 10px; }
+  .shared-tune-actions .icon-btn { width: 44px; height: 44px; }
+}
