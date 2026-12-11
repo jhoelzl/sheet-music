@@ -6,7 +6,7 @@ import { sharedStorageClient } from '../supabase'
 import { PDF_STORAGE_BUCKET } from '../config'
 import { exportFile } from '../lib/exportFile'
 import { downloadSetlistMarkdown, downloadSetlistPdf, downloadSetlistScores, scoreExtension } from '../lib/setlistExport'
-import { LINK_TYPES, linkLabel, safeUrl } from '../lib/links'
+import { LINK_TYPES, linkLabel, safeUrl, sortPieceLinks } from '../lib/links'
 import { PauseIcon } from './icons'
 import { ShareQr } from './ShareQr'
 import { SetlistComment } from './SetlistComment'
@@ -292,7 +292,7 @@ export function SharedSetlistPage({ token }: { token: string }) {
                 </div>
               </div>
               {(entry.links ?? []).length > 0 && <div className="links shared-tune-links" aria-label={`Links for ${entry.title}`}>
-                {(entry.links ?? []).map((link, linkIndex) => {
+                {sortPieceLinks(entry.links ?? []).map((link, linkIndex) => {
                   const href = safeUrl(link.url)
                   if (!href || !LINK_TYPES[link.type]) return null
                   return <span className={`link-chip ${link.type}`} key={`${href}-${linkIndex}`}>

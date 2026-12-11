@@ -40,6 +40,11 @@ export function detectLinkType(url: string): LinkType {
   return 'other'
 }
 
+export function sortPieceLinks(links: readonly PieceLink[]): PieceLink[] {
+  const priority = (type: LinkType) => type === 'youtube' ? 0 : type === 'spotify' ? 1 : 2
+  return [...links].sort((a, b) => priority(a.type) - priority(b.type))
+}
+
 // Short label for a link chip; same-type links are numbered, other links show their host.
 export function linkLabel(link: PieceLink, links: PieceLink[]): string {
   if (link.type === 'other') {
