@@ -6,17 +6,18 @@ import { sharedStorageClient } from '../supabase'
 import { PDF_STORAGE_BUCKET } from '../config'
 import { exportFile } from '../lib/exportFile'
 import { downloadSetlistMarkdown, downloadSetlistPdf, downloadSetlistScores, scoreExtension } from '../lib/setlistExport'
+import { LINK_TYPES, linkLabel, safeUrl } from '../lib/links'
 import { PauseIcon } from './icons'
 import { ShareQr } from './ShareQr'
 import { SetlistComment } from './SetlistComment'
 import { SharedSetlistHistory } from './SharedSetlistHistory'
 import { SetlistPlayer } from './SetlistPlayer'
 import type { PlayerEntry } from './SetlistPlayer'
-import type { Piece, PieceScore } from '../supabase'
+import type { Piece, PieceLink, PieceScore } from '../supabase'
 import { GripIcon, PlayIcon } from './icons'
 import { useDragReorder } from '../hooks/useDragReorder'
 
-type Entry = { id: string; title: string; is_placeholder?: boolean; comment: string | null; musical_key: string | null; score_path: string | null }
+type Entry = { id: string; title: string; is_placeholder?: boolean; comment: string | null; musical_key: string | null; score_path: string | null; links?: PieceLink[] }
 type SharedList = { name: string; archived: boolean; entries: Entry[] }
 
 export function SharedSetlistPage({ token }: { token: string }) {
@@ -185,9 +186,11 @@ export function SharedSetlistPage({ token }: { token: string }) {
       id: entry.id, piece_id: entry.id, pdf_path: entry.score_path, pdf_pages: null, musical_key: entry.musical_key,
       tags: [], instrument: null, lead_sheet: false, position: 0,
     } : null
-    const piece = score ? { id: entry.id, composer_id: '', title: entry.title, scores: [score], instruments: [], pdf_path: score.pdf_path,
-      play_progress: 0, difficulty: null, rating: null, notes: null } as Piece : null
-    return { id: entry.id, title: entry.title, subtitle: null, catalogueNumber: null, composers: '', comment: entry.comment, piece, scoreId: entry.id }
+    const piece: Piece | null = score || entry.is_placeholder === false ? {
+      id: entry.id, composer_id: '', title: entry.title, scores: score ? [score] : [], instruments: [], pdf_path: score?.pdf_path ?? null,
+      play_progress: 0, difficulty: null, rating: null, notes: null, links: entry.links ?? [],
+    } : null
+    return { id: entry.id, title: entry.title, subtitle: null, catalogueNumber: null, composers: '', comment: entry.comment, piece, scoreId: score?.id ?? null }
   })
 
   return (
@@ -266,6 +269,15 @@ export function SharedSetlistPage({ token }: { token: string }) {
                 onClick={() => void edit({ action: 'swap', entry_id: entry.id, other_id: list.entries[index + 1].id })}>↓</button>
               <button type="button" className="link" aria-label={`Remove ${entry.title}`} disabled={busy || list.archived}
                 onClick={() => { if (window.confirm(`Remove "${entry.title}" from the setlist? You can undo this in History.`)) void edit({ action: 'remove', entry_id: entry.id }) }}>Remove</button>
+              {(entry.links ?? []).length > 0 && <div className="links shared-tune-links" aria-label={`Links for ${entry.title}`}>
+                {(entry.links ?? []).map((link, linkIndex) => {
+                  const href = safeUrl(link.url)
+                  if (!href || !LINK_TYPES[link.type]) return null
+                  return <span className={`link-chip ${link.type}`} key={`${href}-${linkIndex}`}>
+                    <a href={href} target="_blank" rel="noopener noreferrer" title={href}>{LINK_TYPES[link.type].glyph}{linkLabel(link, entry.links ?? [])}</a>
+                  </span>
+                })}
+              </div>}
               <SetlistComment title={entry.title} comment={entry.comment} disabled={busy || list.archived}
                 onSave={(value) => void edit({ action: 'comment', entry_id: entry.id, value })} />
             </li>
