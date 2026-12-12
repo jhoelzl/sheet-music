@@ -603,7 +603,13 @@ button.tag:hover, button.tag.on { border-color: var(--accent-strong); background
 .page-nav button { background: none; border: 0; padding: 8px 15px; border-radius: 9px; cursor: pointer; color: var(--muted); font: inherit; font-size: 13.5px; font-weight: 600; transition: background .15s, color .15s; }
 .page-nav button:hover { color: var(--text); background: var(--hover); }
 .page-nav button.on { font-weight: 700; color: var(--accent-contrast); background: var(--accent); }
-.ios-native .header-inner { flex-wrap: nowrap; }
+@media (max-width: 900px) {
+  .ios-native .header-inner { flex-wrap: wrap; }
+  .ios-native .brand { flex: 1 1 auto; min-width: max-content; }
+  .ios-native .brand h1 { white-space: nowrap; }
+  .ios-native .header-actions { flex: 0 0 auto; }
+  .ios-native .header-inner > .offline-sync { flex: 1 0 100%; }
+}
 .ios-native.has-navigation main { padding-bottom: calc(90px + env(safe-area-inset-bottom, 0px)); }
 .ios-native.has-navigation .toasts { bottom: calc(74px + env(safe-area-inset-bottom, 0px)); }
 .ios-native .page-nav { position: fixed; right: 0; bottom: 0; left: 0; z-index: 20; gap: 4px; padding: 5px max(5px, env(safe-area-inset-right, 0px)) calc(5px + env(safe-area-inset-bottom, 0px)) max(5px, env(safe-area-inset-left, 0px)); background: var(--surface); border-top: 1px solid var(--line); box-shadow: 0 -4px 16px rgba(0, 0, 0, .06); }
