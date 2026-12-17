@@ -441,6 +441,8 @@ button.tag:hover, button.tag.on { border-color: var(--accent-strong); background
 .pdf-zoom button:hover:not(:disabled) { background: rgba(255, 255, 255, .16); }
 .pdf-zoom button:disabled { opacity: .4; cursor: default; }
 .pdf-zoom .pdf-zoom-value { min-width: 56px; font-size: 12px; font-variant-numeric: tabular-nums; }
+.pdf-viewer-fit .pdf-zoom { position: static; align-self: flex-end; flex-shrink: 0; margin: 4px 12px; }
+.pdf-zoom button[aria-pressed="true"] { background: rgba(255, 255, 255, .24); }
 .toast { display: flex; align-items: center; gap: 11px; padding: 13px 15px; color: #fff; background: var(--toast-bg); border-radius: var(--radius-sm); box-shadow: var(--shadow-lg); font-size: 13px; }
 .toast.error { background: #b4232a; }
 .toast span { flex: 1; }
