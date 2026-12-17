@@ -105,6 +105,9 @@ The setlist menu starts collapsed; expand it to select, create or reorder setlis
 In live mode, zoom includes 87.5% between 75% and 100%. Choose **Fit** to show
 each whole score page within the available space; choose it again to return to
 the previous zoom.
+Live mode also shows a dismissible reminder to set iPhone or iPad Auto-Lock to
+Never before playing. It does not change the device setting, and reappears the
+next time live mode opens.
 In Library, open **Filters** and choose a setlist to show only its tunes.
 Archived setlists are also available, and the filter combines with search and other filters.
 When playing a setlist, linked videos are shown when a tune has no score attached.

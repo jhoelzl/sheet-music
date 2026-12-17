@@ -931,6 +931,9 @@ button.tag:hover, button.tag.on { border-color: var(--accent-strong); background
 .player-heading span { color: var(--muted); font-size: 12px; }
 .player-jump { display: flex; align-items: center; gap: 6px; flex-shrink: 0; color: var(--muted); font-size: 12px; }
 .player-jump select { max-width: 200px; }
+.player-screen-reminder { display: flex; align-items: center; gap: 12px; flex-shrink: 0; padding: 6px max(12px, env(safe-area-inset-right, 0px)) 6px max(12px, env(safe-area-inset-left, 0px)); color: var(--text); background: var(--accent-soft); border-bottom: 1px solid var(--accent-line); font-size: 13px; }
+.player-screen-reminder span { flex: 1; min-width: 0; }
+.player-screen-reminder .btn { flex-shrink: 0; min-height: 44px; }
 .player-body { display: flex; flex: 1; min-height: 0; flex-direction: column; }
 .player-main { display: flex; flex: 1; min-width: 0; min-height: 0; flex-direction: column; }
 .player-videos { flex: 1; min-height: 0; overflow: auto; padding: 24px 16px; }
