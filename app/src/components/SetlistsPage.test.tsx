@@ -880,6 +880,27 @@ describe('setlists page', () => {
     await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Live mode: Gig' })).toBeNull())
   })
 
+  it('shows the screen lock reminder on each live mode entry and keeps it dismissed between tunes', async () => {
+    mocks.setlists = [{ id: 's1', name: 'Gig', position: 0, archived_at: null }]
+    mocks.members = [
+      { id: 'e1', setlist_id: 's1', piece_id: 'p1', position: 0, placeholder: null, comment: null },
+      { id: 'e2', setlist_id: 's1', piece_id: 'p2', position: 1, placeholder: null, comment: null },
+    ]
+    const user = userEvent.setup()
+    render(<SetlistsPage lib={lib} />)
+    await screen.findByRole('heading', { name: 'Gig' })
+    await user.click(screen.getByRole('button', { name: 'Play' }))
+    const player = await screen.findByRole('dialog', { name: 'Live mode: Gig' })
+    const reminder = within(player).getByRole('note', { name: 'Screen lock reminder' })
+    expect(reminder.textContent).toContain('Auto-Lock to Never')
+    await user.click(within(reminder).getByRole('button', { name: 'Dismiss screen lock reminder' }))
+    await user.click(within(player).getByRole('button', { name: 'Next tune' }))
+    expect(within(player).queryByRole('note', { name: 'Screen lock reminder' })).toBeNull()
+    await user.click(within(player).getByRole('button', { name: /Exit/ }))
+    await user.click(screen.getByRole('button', { name: 'Play' }))
+    expect(within(await screen.findByRole('dialog', { name: 'Live mode: Gig' })).getByRole('note', { name: 'Screen lock reminder' })).toBeTruthy()
+  })
+
   it('swipes between setlist tunes on the score without treating vertical movement as navigation', async () => {
     mocks.setlists = [{ id: 's1', name: 'Gig', position: 0, archived_at: null }]
     mocks.members = [

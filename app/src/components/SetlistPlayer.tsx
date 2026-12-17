@@ -48,6 +48,7 @@ export function SetlistPlayer({ name, entries, pdfUrl, onClose, onPages, editabl
   onSaveComment?: (entryId: string, value: string | null) => void
 }) {
   const [index, setIndex] = useState(0)
+  const [showScreenReminder, setShowScreenReminder] = useState(true)
   // Which score of the current tune is on stage. Switching tunes resets it to the
   // score pre-selected for the entry, because the chosen id no longer matches.
   const [chosenScoreId, setChosenScoreId] = useState<string | null>(null)
@@ -192,6 +193,12 @@ export function SetlistPlayer({ name, entries, pdfUrl, onClose, onPages, editabl
           </select>
         </label>
       </header>
+      {showScreenReminder && (
+        <div className="player-screen-reminder" role="note" aria-label="Screen lock reminder">
+          <span><strong>Keep your screen on:</strong> On iPhone or iPad, set Auto-Lock to Never in Settings → Display &amp; Brightness before playing.</span>
+          <button type="button" className="btn" aria-label="Dismiss screen lock reminder" onClick={() => setShowScreenReminder(false)}>Dismiss</button>
+        </div>
+      )}
       <div className={`player-body${showNotesPanel ? ` notes-${notesMode}` : ''}`}>
         {saveError && <p className="player-message" role="alert">{saveError}</p>}
         <div className="player-main">
