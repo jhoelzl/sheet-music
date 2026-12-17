@@ -1,12 +1,14 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { PDFDocumentLoadingTask, PDFDocumentProxy, PDFPageProxy, RenderTask } from 'pdfjs-dist'
 import { scoreImageType } from '../lib/scoreImage'
 
-function PdfPage({ doc, number, width, zoom, scrollRoot }: {
+function PdfPage({ doc, number, width, height, zoom, fitPage, scrollRoot }: {
   doc: PDFDocumentProxy
   number: number
   width: number
+  height: number
   zoom: number
+  fitPage: boolean
   scrollRoot: HTMLElement | null
 }) {
   const container = useRef<HTMLDivElement>(null)
@@ -38,18 +40,23 @@ function PdfPage({ doc, number, width, zoom, scrollRoot }: {
     return () => observer.disconnect()
   }, [scrollRoot])
 
+  const viewport = page?.getViewport({ scale: 1 })
+  const pageWidth = fitPage && viewport && height > 0
+    ? Math.min(width, height * viewport.width / viewport.height)
+    : width * zoom
+
   useEffect(() => {
     const parent = container.current
-    if (!page || !parent || !width || !visible) return
+    if (!page || !parent || !pageWidth || !visible) return
     const element = document.createElement('canvas')
     element.setAttribute('aria-label', `Page ${number}`)
     parent.prepend(element)
     let active = true
     let task: RenderTask | undefined
     const base = page.getViewport({ scale: 1 })
-    const cssScale = width / base.width
+    const cssScale = pageWidth / base.width
     // Keep individual canvases within iOS WebKit's pixel and dimension limits.
-    const pixelRatio = Math.min(window.devicePixelRatio || 1, 2, 4096 / width, 4096 / (width * base.height / base.width), Math.sqrt(4000000 / (width * width * base.height / base.width)))
+    const pixelRatio = Math.min(window.devicePixelRatio || 1, 2, 4096 / pageWidth, 4096 / (pageWidth * base.height / base.width), Math.sqrt(4000000 / (pageWidth * pageWidth * base.height / base.width)))
     const viewport = page.getViewport({ scale: cssScale * pixelRatio })
     element.width = Math.max(1, Math.round(viewport.width))
     element.height = Math.max(1, Math.round(viewport.height))
@@ -75,11 +82,10 @@ function PdfPage({ doc, number, width, zoom, scrollRoot }: {
         element.height = 0
       }
     }
-  }, [page, width, visible, number])
+  }, [page, pageWidth, visible, number])
 
-  const viewport = page?.getViewport({ scale: 1 })
   return (
-    <div ref={container} className="pdf-page" style={{ width: `${zoom * 100}%`, aspectRatio: viewport ? `${viewport.width} / ${viewport.height}` : '1 / 1.414' }}>
+    <div ref={container} className="pdf-page" style={{ width: fitPage ? `${pageWidth}px` : `${zoom * 100}%`, aspectRatio: viewport ? `${viewport.width} / ${viewport.height}` : '1 / 1.414' }}>
       {error && <p role="alert">Could not display page {number}. Close and reopen the PDF to retry.</p>}
     </div>
   )
@@ -89,7 +95,7 @@ const MIN_ZOOM = 0.5
 const MAX_ZOOM = 4
 const ZOOM_STEP = 0.25
 
-export function PdfViewer({ url, onLoad }: { url: string; onLoad: (pages: number) => void }) {
+export function PdfViewer({ url, onLoad, playerZoom = false }: { url: string; onLoad: (pages: number) => void; playerZoom?: boolean }) {
   const [scrollRoot, setScrollRoot] = useState<HTMLDivElement | null>(null)
   const onLoadRef = useRef(onLoad)
   useEffect(() => { onLoadRef.current = onLoad }, [onLoad])
@@ -97,7 +103,10 @@ export function PdfViewer({ url, onLoad }: { url: string; onLoad: (pages: number
   const [imageUrl, setImageUrl] = useState<string | null>(null)
   const [error, setError] = useState(false)
   const [width, setWidth] = useState(0)
+  const [height, setHeight] = useState(0)
   const [zoom, setZoom] = useState(1)
+  const [fitPage, setFitPage] = useState(false)
+  const fitTarget = useRef<HTMLElement | null>(null)
 
   useEffect(() => {
     let active = true
@@ -158,31 +167,57 @@ export function PdfViewer({ url, onLoad }: { url: string; onLoad: (pages: number
   useEffect(() => {
     const element = scrollRoot
     if (!element) return
-    const update = () => setWidth(element.clientWidth)
+    const update = () => {
+      setWidth(element.clientWidth)
+      setHeight(Math.max(0, element.clientHeight - (parseFloat(getComputedStyle(element).paddingBottom) || 0)))
+    }
     update()
     const observer = new ResizeObserver(update)
     observer.observe(element)
     return () => observer.disconnect()
   }, [scrollRoot])
 
-  const changeZoom = (delta: number) => setZoom((current) => Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, Math.round((current + delta) * 100) / 100)))
-  const pageWidth = width * zoom
+  useLayoutEffect(() => {
+    if (!fitPage || !scrollRoot || !fitTarget.current) return
+    scrollRoot.scrollTo({ top: scrollRoot.scrollTop + fitTarget.current.getBoundingClientRect().top - scrollRoot.getBoundingClientRect().top })
+    fitTarget.current = null
+  }, [fitPage, scrollRoot])
+
+  const toggleFit = () => {
+    if (!fitPage && scrollRoot) {
+      const top = scrollRoot.getBoundingClientRect().top
+      fitTarget.current = Array.from(scrollRoot.querySelectorAll<HTMLElement>('.pdf-page'))
+        .find((page) => page.getBoundingClientRect().bottom > top) ?? null
+    }
+    setFitPage((current) => !current)
+  }
+
+  const changeZoom = (delta: number) => {
+    setFitPage(false)
+    setZoom((current) => {
+      if (playerZoom && current === 1 && delta < 0) return 0.875
+      if (playerZoom && current === 0.75 && delta > 0) return 0.875
+      if (playerZoom && current === 0.875) return delta > 0 ? 1 : 0.75
+      return Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, Math.round((current + delta) * 100) / 100))
+    })
+  }
 
   return (
-    <div className="pdf-viewer">
+    <div className={`pdf-viewer${fitPage ? ' pdf-viewer-fit' : ''}`}>
       <div ref={setScrollRoot} className="pdf-scroll" aria-label="PDF pages" tabIndex={0}>
         {error && <p className="pdf-message" role="alert">Could not load the score. Check your connection and file format, then close and reopen it.</p>}
         {!error && !doc && !imageUrl && <p className="pdf-message" role="status">Loading score…</p>}
-        {!error && imageUrl && <img className="score-image" style={{ width: `${zoom * 100}%` }} src={imageUrl} alt="Sheet music" onError={() => setError(true)} />}
+        {!error && imageUrl && <img className="score-image" style={fitPage ? { width: '100%', height: '100%', objectFit: 'contain' } : { width: `${zoom * 100}%` }} src={imageUrl} alt="Sheet music" onError={() => setError(true)} />}
         {doc && Array.from({ length: doc.numPages }, (_, index) => (
-          <PdfPage key={index} doc={doc} number={index + 1} width={pageWidth} zoom={zoom} scrollRoot={scrollRoot} />
+          <PdfPage key={index} doc={doc} number={index + 1} width={width} height={height} zoom={zoom} fitPage={fitPage} scrollRoot={scrollRoot} />
         ))}
       </div>
       {!error && (
         <div className="pdf-zoom" role="group" aria-label="Zoom">
-          <button type="button" aria-label="Zoom out" title="Zoom out" disabled={zoom <= MIN_ZOOM} onClick={() => changeZoom(-ZOOM_STEP)}>−</button>
-          <button type="button" className="pdf-zoom-value" aria-label="Reset zoom" title="Reset to fit width" onClick={() => setZoom(1)}>{Math.round(zoom * 100)}%</button>
-          <button type="button" aria-label="Zoom in" title="Zoom in" disabled={zoom >= MAX_ZOOM} onClick={() => changeZoom(ZOOM_STEP)}>+</button>
+          <button type="button" aria-label="Zoom out" title="Zoom out" disabled={!fitPage && zoom <= MIN_ZOOM} onClick={() => changeZoom(-ZOOM_STEP)}>−</button>
+          <button type="button" className="pdf-zoom-value" aria-label="Reset zoom" title="Reset to fit width" onClick={() => { setFitPage(false); setZoom(1) }}>{fitPage ? 'Fit' : `${zoom * 100}%`}</button>
+          <button type="button" aria-label="Zoom in" title="Zoom in" disabled={!fitPage && zoom >= MAX_ZOOM} onClick={() => changeZoom(ZOOM_STEP)}>+</button>
+          {playerZoom && <button type="button" aria-pressed={fitPage} title="Fit whole page" onClick={toggleFit}>Fit</button>}
         </div>
       )}
     </div>

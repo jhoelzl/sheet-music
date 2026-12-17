@@ -214,7 +214,7 @@ export function SetlistPlayer({ name, entries, pdfUrl, onClose, onPages, editabl
               </div>
             )
           ) : piece && score ? (
-            url ? <PdfViewer key={url} url={url} onLoad={(pages) => onPages?.(piece, score, pages)} />
+            url ? <PdfViewer key={url} url={url} playerZoom onLoad={(pages) => onPages?.(piece, score, pages)} />
               : <p className="player-message" role="status">Opening score…</p>
           ) : (
             <div className="player-cue">

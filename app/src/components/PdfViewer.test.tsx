@@ -82,6 +82,63 @@ describe('PDF viewer', () => {
     expect((screen.getByRole('button', { name: 'Zoom out' }) as HTMLButtonElement).disabled).toBe(false)
   })
 
+  it('offers the intermediate zoom and fits each PDF page to the available space in live mode', async () => {
+    let updateSize!: () => void
+    let width = 400
+    let height = 450
+    vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockImplementation(() => width)
+    vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockImplementation(() => height)
+    vi.stubGlobal('devicePixelRatio', 1)
+    vi.stubGlobal('ResizeObserver', class {
+      constructor(callback: () => void) { updateSize = callback }
+      observe() {}
+      disconnect() {}
+    })
+    vi.stubGlobal('IntersectionObserver', class {
+      callback: (entries: { isIntersecting: boolean }[]) => void
+      constructor(callback: (entries: { isIntersecting: boolean }[]) => void) { this.callback = callback }
+      observe() { this.callback([{ isIntersecting: true }]) }
+      disconnect() {}
+    })
+    mocks.document.getPage.mockImplementationOnce(async () => ({
+      getViewport: ({ scale }: { scale: number }) => ({ width: 900 * scale, height: 600 * scale }),
+      render: mocks.renderPage,
+    }))
+    mocks.document.getPage.mockImplementationOnce(async () => ({
+      getViewport: ({ scale }: { scale: number }) => ({ width: 600 * scale, height: 900 * scale }),
+      render: mocks.renderPage,
+    }))
+    const user = userEvent.setup()
+    render(<PdfViewer url="https://example.test/a.pdf" onLoad={vi.fn()} playerZoom />)
+    await waitFor(() => expect(mocks.renderPage).toHaveBeenCalledTimes(2))
+    const page = () => screen.getByLabelText('Page 2') as HTMLCanvasElement
+    await user.click(screen.getByRole('button', { name: 'Zoom out' }))
+    expect(screen.getByRole('button', { name: 'Reset zoom' }).textContent).toBe('87.5%')
+    expect(page().parentElement?.style.width).toBe('87.5%')
+    await user.click(screen.getByRole('button', { name: 'Zoom out' }))
+    expect(page().parentElement?.style.width).toBe('75%')
+    await user.click(screen.getByRole('button', { name: 'Zoom in' }))
+    expect(page().parentElement?.style.width).toBe('87.5%')
+
+    await user.click(screen.getByRole('button', { name: 'Fit' }))
+    expect(screen.getByRole('button', { name: 'Fit' }).getAttribute('aria-pressed')).toBe('true')
+    await waitFor(() => expect(page().width).toBe(300))
+    expect(page().height).toBe(450)
+    expect(page().parentElement?.style.width).toBe('300px')
+    expect((screen.getByLabelText('Page 1') as HTMLCanvasElement).width).toBe(400)
+    width = 250
+    height = 600
+    act(() => updateSize())
+    await waitFor(() => expect(page().width).toBe(250))
+    expect(page().height).toBe(375)
+
+    await user.click(screen.getByRole('button', { name: 'Fit' }))
+    expect(page().parentElement?.style.width).toBe('87.5%')
+    await user.click(screen.getByRole('button', { name: 'Fit' }))
+    await user.click(screen.getByRole('button', { name: 'Reset zoom' }))
+    expect(page().parentElement?.style.width).toBe('100%')
+  })
+
   it('reports a PDF loading failure', async () => {
     vi.stubGlobal('ResizeObserver', class { observe() {} disconnect() {} })
     const log = vi.spyOn(console, 'error').mockImplementation(() => {})
@@ -116,6 +173,25 @@ describe('PDF viewer', () => {
     render(<PdfViewer url="blob:https://example.test/score" onLoad={vi.fn()} />)
     expect(await screen.findByRole('img', { name: 'Sheet music' })).toBeTruthy()
     expect(fetchScore).toHaveBeenCalledOnce()
+  })
+
+  it('fits image scores in live mode without stretching them', async () => {
+    vi.stubGlobal('ResizeObserver', class { observe() {} disconnect() {} })
+    vi.stubGlobal('URL', Object.assign(class extends URL {}, { createObjectURL: vi.fn(() => 'blob:image'), revokeObjectURL: vi.fn() }))
+    vi.stubGlobal('fetch', vi.fn(async () => ({ ok: true, arrayBuffer: async () => new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 0, 16]).buffer })))
+    mocks.getDocument.mockReturnValueOnce({
+      promise: Promise.reject(Object.assign(new Error('Invalid PDF'), { name: 'InvalidPDFException' })),
+      destroy: mocks.destroy,
+    })
+    const user = userEvent.setup()
+    render(<PdfViewer url="blob:https://example.test/score" onLoad={vi.fn()} playerZoom />)
+    const image = await screen.findByRole('img', { name: 'Sheet music' }) as HTMLImageElement
+    await user.click(screen.getByRole('button', { name: 'Fit' }))
+    expect(image.style.height).toBe('100%')
+    expect(image.style.objectFit).toBe('contain')
+    await user.click(screen.getByRole('button', { name: 'Fit' }))
+    expect(image.style.width).toBe('100%')
+    expect(image.style.objectFit).toBe('')
   })
 
   it('displays a JPEG even when its URL and response type say PDF', async () => {
