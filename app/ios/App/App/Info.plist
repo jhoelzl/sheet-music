@@ -71,6 +71,7 @@
 	<key>WKAppBoundDomains</key>
 	<array>
 		<string>jhoelzl.github.io</string>
+		<string>com.jhoelzl.sheetmusic</string>
 		<string>youtube.com</string>
 		<string>www.youtube.com</string>
 		<string>youtube-nocookie.com</string>
