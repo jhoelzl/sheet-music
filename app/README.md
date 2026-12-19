@@ -94,6 +94,7 @@ update it when it is connected.
 
 On iOS, YouTube videos open in an in-app player. Its WebView uses the app's
 bundle ID as the HTTPS base URL so YouTube receives the required referrer.
+Keep that bundle ID in `WKAppBoundDomains` or WebKit blocks the player.
 Browser playback continues to use the embedded player in the video feed.
 
 In the library, use the always-visible **Setlists** search field on a piece
